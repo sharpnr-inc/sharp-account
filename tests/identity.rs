@@ -35,8 +35,14 @@ async fn stylesheets_are_served_as_cacheable_css(pool: PgPool) {
     assert!(response.body.contains("--red: #ec3013"));
 
     // Only the listed files exist; nothing is read from disk by name.
-    assert_eq!(app.get("/css/missing.css").await.status, StatusCode::NOT_FOUND);
-    assert_eq!(app.get("/css/..%2FCargo.toml").await.status, StatusCode::NOT_FOUND);
+    assert_eq!(
+        app.get("/css/missing.css").await.status,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        app.get("/css/..%2FCargo.toml").await.status,
+        StatusCode::NOT_FOUND
+    );
 }
 
 #[sqlx::test]
@@ -47,7 +53,9 @@ async fn pages_link_stylesheets_without_allowing_inline_styles(pool: PgPool) {
     assert!(response.body.contains(r#"href="/css/signin.css""#));
     assert!(!response.body.contains("<style"));
 
-    let csp = response.headers["content-security-policy"].to_str().unwrap();
+    let csp = response.headers["content-security-policy"]
+        .to_str()
+        .unwrap();
     assert!(csp.contains("style-src 'self'"), "{csp}");
     assert!(!csp.contains("unsafe-inline"), "{csp}");
 }
@@ -105,6 +113,49 @@ async fn sign_up_creates_account_and_session(pool: PgPool) {
 }
 
 #[sqlx::test]
+async fn sign_up_queues_a_welcome_email(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let mut browser = Browser::new(&app);
+
+    let page = browser.get("/signup").await;
+    let response = browser
+        .submit(
+            &page,
+            "/signup",
+            &[("email", "Welcome@Example.com"), ("password", PASSWORD)],
+        )
+        .await;
+    assert_eq!(response.status, StatusCode::SEE_OTHER);
+
+    let emails = app.sent_emails();
+    assert_eq!(emails.len(), 1, "{emails:?}");
+    let email = &emails[0];
+    assert_eq!(email.kind, "welcome");
+    assert_eq!(
+        email.to, "welcome@example.com",
+        "address should be normalised"
+    );
+    assert_eq!(email.subject, "Welcome to Sharpnr");
+    assert!(
+        email.html.contains(r#"href="http://localhost:3000/""#),
+        "{}",
+        email.html
+    );
+    assert!(
+        email.text.contains("http://localhost:3000/"),
+        "{}",
+        email.text
+    );
+
+    let user_id: uuid::Uuid =
+        sqlx::query_scalar("SELECT id FROM users WHERE email = 'welcome@example.com'")
+            .fetch_one(app.db())
+            .await
+            .unwrap();
+    assert_eq!(email.user_id, user_id);
+}
+
+#[sqlx::test]
 async fn duplicate_email_is_rejected(pool: PgPool) {
     let app = TestApp::new(pool);
     app.create_user("taken@example.com").await;
@@ -120,6 +171,8 @@ async fn duplicate_email_is_rejected(pool: PgPool) {
         .await;
     assert_eq!(response.status, StatusCode::UNPROCESSABLE_ENTITY);
     assert!(response.body.contains("already exists"));
+    // A refused sign-up must not email the address's real owner.
+    assert!(app.sent_emails().is_empty());
 }
 
 #[sqlx::test]

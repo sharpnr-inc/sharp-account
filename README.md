@@ -120,6 +120,20 @@ Environment variables (loaded from `.env` in development):
 | `SIGNING_ACTIVE_KID` | newest file          | Which key signs new tokens (for key rotation)                                                                    |
 | `RUST_LOG`           | `info`               | Log filter, e.g. `debug,sqlx=warn`                                                                               |
 
+Outgoing email (the welcome email sent after sign-up) is optional. With
+`SMTP_HOST` unset the server runs and sends no email; once it is set,
+`SMTP_USERNAME` and `SMTP_PASSWORD` are required. The rules match
+sharpnr-engine's mailer, so both services can share the same settings.
+
+| Variable                                     | Default                   | Description                                                                 |
+| -------------------------------------------- | ------------------------- | --------------------------------------------------------------------------- |
+| `SMTP_HOST`                                  | unset (email off)         | SMTP server, e.g. `smtp.gmail.com`                                          |
+| `SMTP_PORT`                                  | `465` / `587`             | Port 465 (or `SMTP_ENCRYPTION=ssl`) is implicit TLS; any other is STARTTLS  |
+| `SMTP_ENCRYPTION`                            | `starttls`                | `ssl` or `starttls`. Unencrypted SMTP is not supported                      |
+| `SMTP_USERNAME` / `SMTP_PASSWORD`            | required with `SMTP_HOST` | SMTP login (Gmail: an app password)                                         |
+| `SMTP_CONNECT_TIMEOUT` / `SMTP_SEND_TIMEOUT` | `10s` / `10s`             | Per network operation / per email, e.g. `10s`, `500ms`                      |
+| `EMAIL_FROM`                                 | `Sharpnr <SMTP_USERNAME>` | Sender, e.g. `"Sharpnr <notifications@sharpnr.com>"`                        |
+
 ## Endpoints
 
 | Endpoint                                      | Purpose                         | Spec                          |

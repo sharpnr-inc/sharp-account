@@ -26,6 +26,7 @@
 //! | [`token`]          | Access tokens (JWT) and refresh tokens                       |
 //! | [`oidc`]           | OpenID Connect: ID tokens, UserInfo, discovery, JWKS         |
 //! | [`developer`]      | Developer portal: users register and manage their own apps   |
+//! | [`mailer`]         | Outgoing email: SMTP queue and worker, email templates       |
 //!
 //! Inside a feature, dependencies point one way:
 //! `routes` → `controllers` → `services` → `repo` → `models`. Controllers stay
@@ -40,6 +41,7 @@ pub mod api;
 pub mod authentication;
 pub mod config;
 pub mod developer;
+pub mod mailer;
 pub mod middlewares;
 pub mod oauth;
 pub mod oidc;
@@ -48,6 +50,7 @@ pub mod shared;
 pub mod token;
 
 use config::Config;
+use mailer::Mailer;
 use pkg::jwt_manager::SigningKeys;
 
 /// Shared, cheaply clonable application context.
@@ -60,14 +63,22 @@ pub struct AppState {
     /// SeaORM handle. Cloning it shares the underlying connection pool.
     pub db: DatabaseConnection,
     pub signing_keys: Arc<SigningKeys>,
+    /// Queues outgoing email; [`Mailer::disabled`] when SMTP is not configured.
+    pub mailer: Mailer,
 }
 
 impl AppState {
-    pub fn new(config: Config, db: DatabaseConnection, signing_keys: SigningKeys) -> Self {
+    pub fn new(
+        config: Config,
+        db: DatabaseConnection,
+        signing_keys: SigningKeys,
+        mailer: Mailer,
+    ) -> Self {
         Self {
             config: Arc::new(config),
             db,
             signing_keys: Arc::new(signing_keys),
+            mailer,
         }
     }
 }

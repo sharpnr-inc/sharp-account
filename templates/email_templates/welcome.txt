@@ -1,0 +1,20 @@
+{#
+  Plain-text part of welcome.html. Keep the two in step.
+  Askama does not HTML-escape .txt templates.
+-#}
+Welcome to Sharpnr
+
+Your Sharpnr account is ready. Use it to sign in to any app that offers
+"Sign in with Sharpnr": one email and one password for all of them.
+
+Your account: {{ email }}
+
+Go to your account: {{ account_url }}
+
+Didn't create this account? Someone may have typed your email address by
+mistake, and you can ignore this email. Sharpnr will never ask for your
+password by email.
+
+--
+© {{ year }} Sharpnr · All rights reserved
+You received this because you have a Sharpnr account.

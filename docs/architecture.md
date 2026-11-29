@@ -69,6 +69,9 @@ src/
 ├── pkg/
 │   ├── cookie_manager.rs    hardened cookie read/write
 │   └── jwt_manager.rs       RSA keys from disk, sign/verify JWTs, JWKS, rotation
+├── mailer/
+│   ├── engine.rs            Mailer::send (queue) + background SMTP worker
+│   └── emails.rs            the data each email template needs (welcome)
 │
 ├── authentication/          Sharpnr accounts (knows nothing about OAuth)
 │   ├── routes.rs            /, /signin, /signup, /logout
@@ -130,11 +133,14 @@ templates/                   HTML, rendered with Askama; each .css sits next to 
 ├── partials/
 │   ├── header.html          mark and Sharp-Account wordmark
 │   └── footer.html
-└── pages/
-    ├── home.html  signin.html  signup.html
-    ├── consent.html         the "App wants access" screen
-    ├── error.html
-    └── developer/           apps.html  new.html  app.html  developer.css
+├── pages/
+│   ├── home.html  signin.html  signup.html
+│   ├── consent.html         the "App wants access" screen
+│   ├── error.html
+│   └── developer/           apps.html  new.html  app.html  developer.css
+└── email_templates/         emails: inline styles, table layout
+    ├── base_layout.html     Sharpnr header and footer (same design as sharpnr-engine)
+    └── welcome.html  welcome.txt   HTML and plain-text parts of one email
 ```
 
 ### Where domain types live
@@ -178,11 +184,13 @@ pub struct AppState {
     pub config: Arc<Config>,
     pub db: DatabaseConnection,         // SeaORM handle over a shared pool
     pub signing_keys: Arc<SigningKeys>,
+    pub mailer: Mailer,                 // queue sender for outgoing email
 }
 ```
 
 Axum clones `AppState` for every request, which is cheap because every member
-is reference-counted (cloning a `DatabaseConnection` shares its pool). Service
+is reference-counted (cloning a `DatabaseConnection` shares its pool, cloning a
+`Mailer` shares its queue). Service
 functions take `&AppState` when they need more than the database, or
 `&DatabaseConnection` when they do not.
 
@@ -268,6 +276,35 @@ credential flow, so it can be a separate frontend over a JSON API.
 
 Because Askama compiles templates into the binary, `templates/` is copied
 into the Docker build context (see the `Dockerfile`).
+
+## Email
+
+Sign-up sends a welcome email. It works like sharpnr-engine's
+`sharp_mailer_engine`: the handler renders the email
+([src/mailer/emails.rs](../src/mailer/emails.rs), Askama templates in
+`templates/email_templates/`) and calls `state.mailer.send(email)`, which only
+puts it on a queue (a tokio `mpsc` channel, the Rust counterpart of a Go
+channel) and returns. A background task started in `main.rs` takes emails off
+the queue and sends them over SMTP with [lettre](https://crates.io/crates/lettre),
+which keeps a pool of connections. A slow or broken mail server therefore
+never delays or fails a sign-up.
+
+* **Best effort.** A full queue, an SMTP refusal or a crash loses the email,
+  with an error in the log. Good enough for a welcome email; anything that
+  must arrive (a password-reset link) should be stored in the database first.
+* **Shutdown.** After the HTTP server stops, `MailWorker::finish` sends what is
+  still queued, for at most 10 seconds.
+* **Logs** carry the email kind and `user_id`, never the address.
+* **No user-chosen text in emails.** The address is not verified at sign-up,
+  so anyone can make us email any inbox. The welcome email therefore leaves
+  out the display name, which would otherwise let a stranger put their own
+  words in an email from our domain.
+* **Turned off** when `SMTP_HOST` is unset (`Mailer::disabled`). Tests use
+  `Mailer::queue` and read what was queued with `TestApp::sent_emails`.
+
+To add an email: an `.html` and a `.txt` template in `templates/email_templates/`
+(extend `base_layout.html`), a function in `mailer/emails.rs` that returns an
+`Email`, and a `state.mailer.send(...)` call where it should go out.
 
 ## Error handling
 

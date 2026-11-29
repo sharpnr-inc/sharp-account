@@ -7,7 +7,10 @@
 
 #![allow(dead_code)] // Not every test file uses every helper.
 
-use std::{collections::HashMap, sync::OnceLock};
+use std::{
+    collections::HashMap,
+    sync::{Mutex, OnceLock},
+};
 
 use axum::{
     Router,
@@ -20,6 +23,7 @@ use sharp_account::{
     AppState, app,
     authentication::services::user::{self, NewAccount, User},
     config::Config,
+    mailer::{Email, Mailer},
     oauth::services::{
         client::{self, NewClient, RegisteredClient},
         pkce,
@@ -29,6 +33,7 @@ use sharp_account::{
     shared::secret::generate_token,
 };
 use sqlx::PgPool;
+use tokio::sync::mpsc;
 use tower::ServiceExt;
 
 pub const ISSUER: &str = "http://localhost:3000";
@@ -47,6 +52,8 @@ pub struct TestApp {
     /// directly on table contents with plain SQL.
     pool: PgPool,
     router: Router,
+    /// Everything the app queued for sending. No SMTP server is involved.
+    emails: Mutex<mpsc::Receiver<Email>>,
 }
 
 impl TestApp {
@@ -63,14 +70,23 @@ impl TestApp {
             issuer: ISSUER.into(),
             signing_keys_dir: "keys".into(),
             signing_active_kid: None,
+            mail: None,
         };
         let db = SqlxPostgresConnector::from_sqlx_postgres_pool(pool.clone());
-        let state = AppState::new(config, db, keys);
+        let (mailer, emails) = Mailer::queue(16);
+        let state = AppState::new(config, db, keys, mailer);
         Self {
             router: app(state.clone()),
             pool,
             state,
+            emails: Mutex::new(emails),
         }
+    }
+
+    /// The emails queued since the last call, oldest first.
+    pub fn sent_emails(&self) -> Vec<Email> {
+        let mut queue = self.emails.lock().unwrap();
+        std::iter::from_fn(|| queue.try_recv().ok()).collect()
     }
 
     /// The SQLx pool, for `sqlx::query...` assertions inside tests.

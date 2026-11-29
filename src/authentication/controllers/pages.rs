@@ -16,6 +16,7 @@ use crate::{
             user::{self, NewAccount, SignUpError, User},
         },
     },
+    mailer::emails,
     middlewares::{
         auth::CurrentSession,
         csrf::{self, csrf_failure, with_csrf_cookie},
@@ -63,7 +64,7 @@ pub async fn sign_in(
     if !csrf::verify(&headers, form.csrf_token.as_deref()) {
         return csrf_failure();
     }
-    
+
     let return_to = safe_return_to(form.return_to.as_deref().unwrap_or("/"));
 
     let user = match user::authenticate(&state.db, &form.email, form.password).await {
@@ -132,6 +133,15 @@ pub async fn sign_up(
             return with_csrf_cookie(page, csrf);
         }
     };
+
+    // Queued, not sent here: a slow or broken mail server never delays or
+    // fails the sign-up. The worker in `mailer::engine` delivers it.
+    match emails::welcome(&user, &state.config.url("/")) {
+        Ok(email) => state.mailer.send(email),
+        Err(err) => {
+            tracing::error!(error = %err, user_id = %user.id, "cannot render the welcome email")
+        }
+    }
 
     start_session(&state, &headers, &user, return_to).await
 }

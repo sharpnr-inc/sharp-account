@@ -204,6 +204,14 @@ pipeline {
                             echo "⚠️ HOST is '$HOST_SETTING': port $APP_PORT is reachable without the reverse proxy"
                         fi
 
+                        # Email is optional, but half-configured SMTP stops the server from starting.
+                        if [ -n "$(value SMTP_HOST)" ]; then
+                            [ -n "$(value SMTP_USERNAME)" ] || { echo "❌ SMTP_HOST is set but SMTP_USERNAME is missing"; exit 1; }
+                            [ -n "$(value SMTP_PASSWORD)" ] || { echo "❌ SMTP_HOST is set but SMTP_PASSWORD is missing"; exit 1; }
+                        else
+                            echo "⚠️ SMTP_HOST is not set: no welcome emails will be sent"
+                        fi
+
                         echo "✅ .env.production looks right"
                     '''
                 }

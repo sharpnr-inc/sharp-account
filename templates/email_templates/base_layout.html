@@ -1,0 +1,182 @@
+{#
+  Base layout for every Sharpnr email (same design as sharpnr-engine's
+  email_templates/base_layout.html).
+
+  Child templates fill the `content` block, and the `preheader` block: the
+  preview line inboxes show next to the subject. Every email struct needs a
+  `year` field for the footer. {{ ... }} is HTML-escaped automatically.
+
+  Email clients ignore <style> sheets and most modern CSS, so styles are
+  inline and the layout is tables, as in the original.
+-#}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>Sharpnr</title>
+    <!--[if mso]>
+      <noscript
+        ><xml
+          ><o:OfficeDocumentSettings
+            ><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings
+          ></xml
+        ></noscript
+      >
+    <![endif]-->
+  </head>
+
+  <body
+    style="
+      margin: 0;
+      padding: 0;
+      background-color: #eaedf5;
+      font-family:
+        -apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Arial,
+        sans-serif;
+      -webkit-font-smoothing: antialiased;
+      mso-line-height-rule: exactly;
+    "
+  >
+    <!-- PREHEADER (inbox preview text, not shown in the email itself) -->
+    <div
+      style="
+        display: none;
+        max-height: 0;
+        overflow: hidden;
+        mso-hide: all;
+        font-size: 1px;
+        line-height: 1px;
+        color: #eaedf5;
+        opacity: 0;
+      "
+    >
+      {% block preheader %}{% endblock %}
+    </div>
+
+    <!-- OUTER WRAPPER -->
+    <table
+      cellpadding="0"
+      cellspacing="0"
+      border="0"
+      width="100%"
+      style="background-color: #eaedf5"
+    >
+      <tr>
+        <td align="center" style="padding: 44px 16px 52px">
+          <!-- EMAIL CARD -->
+          <table
+            cellpadding="0"
+            cellspacing="0"
+            border="0"
+            style="
+              max-width: 500px;
+              width: 100%;
+              background: #ffffff;
+              border-radius: 14px;
+              overflow: hidden;
+              box-shadow:
+                0 4px 28px rgba(10, 10, 46, 0.14),
+                0 1px 4px rgba(10, 10, 46, 0.06);
+            "
+          >
+            <!-- HEADER -->
+            <tr>
+              <td
+                style="
+                  background-color: #0a0a2e;
+                  padding: 26px 36px;
+                  border-radius: 14px 14px 0 0;
+                "
+              >
+                <table cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="vertical-align: middle">
+                      <table cellpadding="0" cellspacing="0" border="0">
+                        <tr>
+                          <td
+                            style="
+                              width: 40px;
+                              height: 40px;
+                              border-radius: 9px;
+                              text-align: center;
+                              vertical-align: middle;
+                              background-color: #0a0a2e;
+                            "
+                          >
+                            <img
+                              src="https://cdn.sharpnr.com/shicon.svg"
+                              width="40"
+                              height="40"
+                              alt="Sharpnr"
+                              style="display: block; border: 0"
+                            />
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                    <td style="padding-left: 11px; vertical-align: middle">
+                      <span
+                        style="
+                          color: #ffffff;
+                          font-size: 19px;
+                          font-weight: 700;
+                          letter-spacing: -0.5px;
+                          line-height: 1;
+                        "
+                        >Sharpnr</span
+                      >
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <!-- /HEADER -->
+
+            <!-- CONTENT SLOT -->
+            <tr>
+              <td style="padding: 44px 36px 36px">
+                {% block content %}{% endblock %}
+              </td>
+            </tr>
+            <!-- /CONTENT SLOT -->
+
+            <!-- FOOTER -->
+            <tr>
+              <td
+                style="
+                  background-color: #f7f8fc;
+                  border-top: 1px solid #eef0f8;
+                  padding: 20px 36px 22px;
+                  border-radius: 0 0 14px 14px;
+                "
+              >
+                <table cellpadding="0" cellspacing="0" border="0" width="100%">
+                  <tr>
+                    <td align="center">
+                      <p
+                        style="
+                          color: #c4c9dc;
+                          font-size: 11px;
+                          line-height: 1.6;
+                          margin: 0;
+                        "
+                      >
+                        © {{ year }} Sharpnr · All rights reserved<br />
+                        You received this because you have a Sharpnr account.
+                      </p>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <!-- /FOOTER -->
+          </table>
+          <!-- /EMAIL CARD -->
+        </td>
+      </tr>
+    </table>
+    <!-- /OUTER WRAPPER -->
+  </body>
+</html>

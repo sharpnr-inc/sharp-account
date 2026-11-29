@@ -1,0 +1,138 @@
+{#
+  Sent right after sign-up (src/mailer/emails.rs, `welcome`).
+  Fields: email, account_url, year. Plain-text twin: welcome.txt.
+#}
+{% extends "email_templates/base_layout.html" %}
+
+{% block preheader %}Your Sharpnr account is ready. Use it to sign in wherever you see “Sign in with Sharpnr”.{% endblock %}
+
+{% block content %}
+<!-- Badge -->
+<p
+  style="
+    display: inline-block;
+    background: #eef0fa;
+    color: #0a0a2e;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 5px;
+    margin: 0 0 16px;
+  "
+>
+  Welcome
+</p>
+
+<h1
+  style="
+    color: #0a0a2e;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    line-height: 1.3;
+    margin: 0 0 12px;
+  "
+>
+  Welcome to Sharpnr
+</h1>
+
+<p style="color: #5a607a; font-size: 15px; line-height: 1.7; margin: 0 0 24px">
+  Your Sharpnr account is ready. Use it to sign in to any app that offers
+  <strong style="color: #0a0a2e">Sign in with Sharpnr</strong>: one email and
+  one password for all of them.
+</p>
+
+<table
+  cellpadding="0"
+  cellspacing="0"
+  border="0"
+  width="100%"
+  style="margin-bottom: 24px"
+>
+  <tr>
+    <td
+      style="
+        background-color: #f7f8fc;
+        border: 1px solid #eef0f8;
+        border-radius: 10px;
+        padding: 18px 20px;
+      "
+    >
+      <p
+        style="
+          color: #9ca3c0;
+          font-size: 10px;
+          font-weight: 700;
+          letter-spacing: 1.5px;
+          text-transform: uppercase;
+          margin: 0 0 6px;
+        "
+      >
+        Your account
+      </p>
+      <p
+        style="
+          color: #0a0a2e;
+          font-size: 15px;
+          font-weight: 600;
+          line-height: 1.5;
+          margin: 0;
+          word-break: break-all;
+        "
+      >
+        {{ email }}
+      </p>
+    </td>
+  </tr>
+</table>
+
+<table
+  cellpadding="0"
+  cellspacing="0"
+  border="0"
+  width="100%"
+  style="margin: 24px 0 8px"
+>
+  <tr>
+    <td align="center">
+      <a
+        href="{{ account_url }}"
+        style="
+          display: inline-block;
+          background-color: #0a0a2e;
+          color: #ffffff;
+          font-size: 15px;
+          font-weight: 600;
+          text-decoration: none;
+          padding: 14px 36px;
+          border-radius: 8px;
+          line-height: 1;
+        "
+        >Go to your account</a
+      >
+    </td>
+  </tr>
+</table>
+
+<table
+  cellpadding="0"
+  cellspacing="0"
+  border="0"
+  width="100%"
+  style="margin: 16px 0 12px"
+>
+  <tr>
+    <td style="border-top: 1px solid #f0f2f8; font-size: 0; line-height: 0">
+      &nbsp;
+    </td>
+  </tr>
+</table>
+
+<p style="color: #9ca3c0; font-size: 12px; line-height: 1.65; margin: 0">
+  Didn’t create this account? Someone may have typed your email address by
+  mistake, and you can ignore this email. 🔒 Sharpnr will never ask for your
+  password by email.
+</p>
+{% endblock %}

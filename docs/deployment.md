@@ -102,6 +102,7 @@ docker build -t sharp-account .
 | `SIGNING_KEYS_DIR` | `/var/lib/sharp-account/keys` | A volume |
 | `SIGNING_ACTIVE_KID` | newest key | |
 | `RUST_LOG` | `info,sqlx=warn` | |
+| `SMTP_HOST`, `SMTP_USERNAME`, `SMTP_PASSWORD`, … | none (email off) | Welcome emails; see the README for every `SMTP_*` variable and `EMAIL_FROM` |
 
 ### Running the image without Compose
 

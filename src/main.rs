@@ -26,6 +26,7 @@ use anyhow::{Context, Result, bail};
 use sharp_account::{
     AppState, app,
     config::Config,
+    mailer::Mailer,
     oauth::services::{
         client::{self, NewClient},
         scope::ScopeSet,
@@ -34,7 +35,6 @@ use sharp_account::{
     shared::database,
 };
 use tracing_subscriber::EnvFilter;
-
 
 /// Entry point for the App it uses tokio. here application start first.
 #[tokio::main]
@@ -76,19 +76,38 @@ async fn serve() -> Result<()> {
     database::migrate(&pool).await?;
     tracing::info!("database migrations applied");
 
+    // Email is optional: without SMTP_HOST the server runs and sends none.
+    let (mailer, mail_worker) = match &config.mail {
+        Some(mail) => {
+            let (mailer, worker) = Mailer::start(mail)?;
+            tracing::info!(host = %mail.host, port = mail.port, "mailer started");
+            (mailer, Some(worker))
+        }
+        None => {
+            tracing::warn!("SMTP_HOST is not set: email is off, no welcome emails are sent");
+            (Mailer::disabled(), None)
+        }
+    };
+
     let address = format!("{}:{}", config.host, config.port);
     let issuer = config.issuer.clone();
-    let state = AppState::new(config, pool, signing_keys);
+    let state = AppState::new(config, pool, signing_keys, mailer);
 
     let listener = tokio::net::TcpListener::bind(&address)
         .await
         .with_context(|| format!("cannot listen on {address}"))?;
     tracing::info!(%address, %issuer, "sharp-account is listening");
 
-    axum::serve(listener, app(state))
+    let served = axum::serve(listener, app(state))
         .with_graceful_shutdown(shutdown_signal())
         .await
-        .context("server error")
+        .context("server error");
+
+    // Requests have finished; let the emails they queued go out before exiting.
+    if let Some(worker) = mail_worker {
+        worker.finish().await;
+    }
+    served
 }
 
 /// Resolves on Ctrl+C or SIGTERM so in-flight requests can finish before exit.
