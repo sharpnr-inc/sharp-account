@@ -1,5 +1,5 @@
-/* Sign-up page (signup.html). Shared form, field and button styles are in
-   layouts/base.css. */
+/* Sign-up page (signup.html). The split frame is in layouts/auth.css and the
+   shared form, field and button styles are in layouts/base.css. */
 
 .auth-form button {
   margin-top: 1.75rem;
@@ -8,16 +8,16 @@
 /* The password rule turns green once the typed password satisfies it, and
    red if the user leaves the field too short. Pure CSS: `:has()` looks at the
    field's validity, so no script is needed. */
-.hint .icon {
+.password-rule .icon {
   width: 0.95rem;
   height: 0.95rem;
   transition: color 150ms ease;
 }
 
-.auth-form:has(#password:valid) .hint {
+.auth-form:has(#password:valid) .password-rule {
   color: var(--success);
 }
 
-.auth-form:has(#password:user-invalid) .hint {
+.auth-form:has(#password:user-invalid) .password-rule {
   color: var(--error-text);
 }

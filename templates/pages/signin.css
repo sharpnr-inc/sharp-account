@@ -1,5 +1,5 @@
-/* Sign-in page (signin.html). Shared form, field and button styles are in
-   layouts/base.css. */
+/* Sign-in page (signin.html). The split frame is in layouts/auth.css and the
+   shared form, field and button styles are in layouts/base.css. */
 
 .auth-form button {
   margin-top: 1.75rem;

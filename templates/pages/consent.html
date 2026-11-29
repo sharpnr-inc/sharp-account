@@ -5,7 +5,10 @@ just because we rendered them. #}
 {% extends "layouts/base.html" %}
 {% block title %}Authorize application{% endblock %}
 {% block styles %}
-  <link rel="stylesheet" href="/css/consent.css" />
+  <link
+    rel="stylesheet"
+    href="{{ crate::api::stylesheets::href("consent.css") }}"
+  />
 {% endblock %}
 {% block content %}
   {# The application and Sharpnr, joined by a dotted line. The app has no

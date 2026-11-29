@@ -1,12 +1,15 @@
-{% extends "layouts/base.html" %}
+{% extends "layouts/auth.html" %}
 {% block title %}Sign in{% endblock %}
-{% block styles %}
-  <link rel="stylesheet" href="/css/signin.css" />
+{% block auth_styles %}
+  <link
+    rel="stylesheet"
+    href="{{ crate::api::stylesheets::href("signin.css") }}"
+  />
 {% endblock %}
 
 {% block content %}
-  <h1>Sign in to Sharpnr</h1>
-  <p class="lead">Use your Sharpnr account to continue.</p>
+  <h1>Welcome back</h1>
+  <p class="lead">Sign in with your Sharpnr account to continue.</p>
   {% if let Some(message) = error %}
     <div class="alert" role="alert">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -63,7 +66,8 @@
       </svg>
     </button>
   </form>
-  <p class="card-footer">
-    New to Sharpnr? <a href="/signup{{ return_to_query }}">Create an account</a>
-  </p>
+  <p class="divider">New to Sharpnr?</p>
+  <a class="button secondary block" href="/signup{{ return_to_query }}">
+    Create a Sharpnr account
+  </a>
 {% endblock %}

@@ -1,0 +1,331 @@
+/*
+  Sign-in and sign-up frame (layouts/auth.html, body class `.split`).
+
+  A brand panel on the left and the form column on the right, after the
+  shadcn/ui login-02 block and the earlier auth.sharpnr.com. Tokens, fields,
+  buttons and alerts come from base.css; this file only lays out the frame
+  and adds the pieces the card pages do not have (brand panel, divider).
+
+  The brand panel is ink in both colour schemes, like shadcn's dark cover
+  panel. Its glow and grid are CSS gradients and the large Shards mark is
+  inline SVG, because the CSP allows no images other than our own and no
+  scripts (the old site's WebGL aurora is not an option here).
+*/
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 1024px) {
+  .split {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  }
+}
+
+/* ---------- Brand panel ---------- */
+
+.showcase {
+  --showcase-bg: #191716;
+  --showcase-text: #f3f2f2;
+  --showcase-muted: #aba5a2;
+  --showcase-line: rgb(255 255 255 / 0.08);
+
+  display: none;
+  position: sticky;
+  top: 0;
+  isolation: isolate;
+  overflow: hidden;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 48px;
+  height: 100vh;
+  height: 100dvh;
+  padding: 40px 48px;
+  background: var(--showcase-bg);
+  color: var(--showcase-text);
+  border-right: 1px solid var(--showcase-line);
+}
+
+@media (min-width: 1024px) {
+  .showcase {
+    display: flex;
+  }
+}
+
+@media (min-width: 1280px) {
+  .showcase {
+    padding: 56px 64px;
+  }
+}
+
+/* Warm glow where the red blade ends, drifting slowly. */
+.showcase::before {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      32% 26% at 78% 58%,
+      rgb(236 48 19 / 0.34),
+      transparent 70%
+    ),
+    radial-gradient(
+      40% 34% at 92% 78%,
+      rgb(255 122 69 / 0.16),
+      transparent 70%
+    ),
+    radial-gradient(46% 40% at 20% 6%, rgb(236 48 19 / 0.1), transparent 70%);
+  animation: drift 18s ease-in-out infinite alternate;
+}
+
+/* Fine grid, fading out towards the copy so it never sits behind text. */
+.showcase::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(to right, var(--showcase-line) 1px, transparent 1px) 0 0 /
+      48px 48px,
+    linear-gradient(to bottom, var(--showcase-line) 1px, transparent 1px) 0 0 /
+      48px 48px;
+  -webkit-mask-image: radial-gradient(
+    ellipse 70% 60% at 80% 60%,
+    #000 10%,
+    transparent 75%
+  );
+  mask-image: radial-gradient(
+    ellipse 70% 60% at 80% 60%,
+    #000 10%,
+    transparent 75%
+  );
+}
+
+/* The Shards mark, blown up so the blades fan out from the bottom-left corner
+   and run off the top and right edges. The mark's pivot sits at 12.5% / 87.5%
+   of its box, so translating by -14% / 14% puts it just past the corner. */
+.showcase-shards {
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  bottom: 0;
+  width: 140%;
+  height: auto;
+  translate: -14% 14%;
+  pointer-events: none;
+}
+
+.showcase-shards polygon:last-child {
+  animation: glint 6s ease-in-out infinite alternate;
+}
+
+.showcase .brand {
+  margin: 0;
+  align-self: flex-start;
+  color: var(--showcase-text);
+}
+
+.pitch {
+  max-width: 30rem;
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 0 1.25rem;
+  color: var(--showcase-muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.eyebrow::before {
+  content: "";
+  width: 1.5rem;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--red);
+}
+
+.pitch-title {
+  margin: 0;
+  max-width: 17ch;
+  font-family: var(--heading);
+  font-weight: 800;
+  font-size: clamp(2.1rem, 2.9vw, 3rem);
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.perks {
+  display: grid;
+  gap: 0.9rem;
+  margin: 2.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.perks li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: rgb(243 242 242 / 0.82);
+  font-size: 0.95rem;
+}
+
+.tick {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.375rem;
+  height: 1.375rem;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.06);
+}
+
+.tick .icon {
+  width: 0.75rem;
+  height: 0.75rem;
+  stroke-width: 3;
+}
+
+.showcase-note {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--showcase-muted);
+  font-size: 0.8125rem;
+}
+
+.showcase-note .icon {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.showcase a:focus-visible {
+  outline-color: var(--showcase-text);
+}
+
+/* ---------- Form column ---------- */
+
+.panel {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 20px 20px 28px;
+}
+
+/* A soft red glow at the top of the column, like the card pages' backdrop. */
+.panel::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 24rem;
+  pointer-events: none;
+  background: radial-gradient(
+    60% 100% at 50% 0%,
+    var(--glow),
+    transparent 75%
+  );
+}
+
+/* On small screens the brand panel is hidden, so the header shows the mark. */
+.panel > header {
+  align-self: stretch;
+}
+
+.panel .brand {
+  margin: 0;
+}
+
+.panel > main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  max-width: 380px;
+  padding: 48px 0;
+  animation: rise 500ms var(--ease) both;
+}
+
+.panel > footer {
+  margin-top: 0;
+}
+
+@media (min-width: 1024px) {
+  .panel {
+    padding: 40px;
+  }
+
+  .panel > header {
+    display: none;
+  }
+}
+
+/* ---------- Form pieces ---------- */
+
+.split h1 {
+  font-size: 1.875rem;
+  letter-spacing: -0.03em;
+}
+
+.split .lead {
+  margin-bottom: 2rem;
+}
+
+/* "New to Sharpnr?" between two hairlines, like shadcn's FieldSeparator. */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 1.75rem 0 1.25rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-align: center;
+}
+
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.divider + .button {
+  margin-top: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+  .showcase {
+    --showcase-bg: #0d0c0b;
+  }
+}
+
+@keyframes drift {
+  to {
+    transform: translate(-4%, 3%) scale(1.08) rotate(-3deg);
+  }
+}
+
+@keyframes glint {
+  to {
+    opacity: 0.7;
+  }
+}

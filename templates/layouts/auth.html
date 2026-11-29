@@ -1,0 +1,123 @@
+{#
+  Split-screen layout for the sign-in and sign-up pages, styled by
+  layouts/auth.css.
+
+  Left: a brand panel (`.showcase`) that says what a Sharpnr account is. It
+  is hidden below 1024px, where the form column shows the regular header
+  instead. Right: the form column, with the page's `content` block centred
+  in it and the "Secured by" footer underneath.
+
+  Everything decorative is inline SVG or CSS. The CSP allows no scripts, no
+  inline styles and no `data:` images, so the SVGs use presentation
+  attributes (`fill`, `stop-color`) and never a `style` attribute.
+
+  Child pages set `title`, `content`, and may add a page stylesheet in
+  `auth_styles` (the `styles` block is taken by this layout).
+#}
+{% extends "layouts/base.html" %}
+
+{% block styles %}
+  <link
+    rel="stylesheet"
+    href="{{ crate::api::stylesheets::href("auth.css") }}"
+  />
+  {% block auth_styles %}{% endblock %}
+{% endblock %}
+
+{% block body_class %}split{% endblock %}
+
+{% block body %}
+  <aside class="showcase" aria-label="About your Sharpnr account">
+    <svg
+      class="showcase-shards"
+      viewBox="0 0 64 64"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <defs>
+        <linearGradient
+          id="shard-ghost"
+          gradientUnits="userSpaceOnUse"
+          x1="8"
+          y1="56"
+          x2="40"
+          y2="8"
+        >
+          <stop offset="0" stop-color="#ffffff" stop-opacity="0" />
+          <stop offset="1" stop-color="#ffffff" stop-opacity="0.07" />
+        </linearGradient>
+        <linearGradient
+          id="shard-red"
+          gradientUnits="userSpaceOnUse"
+          x1="8"
+          y1="56"
+          x2="56"
+          y2="36"
+        >
+          <stop offset="0" stop-color="#ec3013" stop-opacity="0" />
+          <stop offset="0.55" stop-color="#ec3013" stop-opacity="0.35" />
+          <stop offset="1" stop-color="#ec3013" stop-opacity="0.85" />
+        </linearGradient>
+      </defs>
+      <polygon points="8,56 18,8 32,8" fill="url(#shard-ghost)" />
+      <polygon points="8,56 38,10 50,20" fill="url(#shard-ghost)" />
+      <polygon points="8,56 56,28 56,46" fill="url(#shard-red)" />
+    </svg>
+
+    <a class="brand" href="/" aria-label="Sharp-Account home">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <polygon points="8,56 18,8 32,8" fill="currentColor" />
+        <polygon points="8,56 38,10 50,20" fill="currentColor" />
+        <polygon points="8,56 56,28 56,46" fill="#ec3013" />
+      </svg>
+      <span class="wordmark">Sharp-Account</span>
+    </a>
+
+    <div class="pitch">
+      <p class="eyebrow">Sharpnr Account</p>
+      <p class="pitch-title">One login for every Sharpnr app.</p>
+      <ul class="perks">
+        <li>
+          <span class="tick">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+          </span>
+          One identity for every Sharpnr product
+        </li>
+        <li>
+          <span class="tick">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+          </span>
+          Sign in once, stay signed in across apps
+        </li>
+        <li>
+          <span class="tick">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+          </span>
+          Apps see only what you approve
+        </li>
+      </ul>
+    </div>
+
+    <p class="showcase-note">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="4" y="10.5" width="16" height="10.5" rx="2.5" />
+        <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" />
+      </svg>
+      <span
+        >Passwords are hashed with Argon2id and never shared with apps.</span
+      >
+    </p>
+  </aside>
+
+  <div class="panel">
+    {% include "partials/header.html" %}
+    <main>{% block content %}{% endblock %}</main>
+    {% include "partials/footer.html" %}
+  </div>
+{% endblock %}

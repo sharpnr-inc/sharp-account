@@ -6,7 +6,10 @@ It is never stored in plaintext, so after this page it cannot be shown again. #}
 {% extends "layouts/base.html" %}
 {% block title %}{{ app.name }}{% endblock %}
 {% block styles %}
-  <link rel="stylesheet" href="/css/developer.css" />
+  <link
+    rel="stylesheet"
+    href="{{ crate::api::stylesheets::href("developer.css") }}"
+  />
 {% endblock %}
 
 {% block content %}

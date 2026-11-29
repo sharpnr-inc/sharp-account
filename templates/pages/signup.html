@@ -1,12 +1,15 @@
-{% extends "layouts/base.html" %}
+{% extends "layouts/auth.html" %}
 {% block title %}Create account{% endblock %}
-{% block styles %}
-  <link rel="stylesheet" href="/css/signup.css" />
+{% block auth_styles %}
+  <link
+    rel="stylesheet"
+    href="{{ crate::api::stylesheets::href("signup.css") }}"
+  />
 {% endblock %}
 
 {% block content %}
-  <h1>Create your account</h1>
-  <p class="lead">One Sharpnr account for every app that supports it.</p>
+  <h1>Create your Sharpnr account</h1>
+  <p class="lead">One account for every app that supports Sharpnr.</p>
   {% if let Some(message) = error %}
     <div class="alert" role="alert">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -36,10 +39,14 @@
         autocomplete="username"
         autocapitalize="none"
         spellcheck="false"
+        aria-describedby="email-hint"
         autofocus
         required
       />
     </div>
+    <p class="hint" id="email-hint">
+      Apps see your email only if you allow them.
+    </p>
     <label for="display_name">
       Display name <span class="optional">(optional)</span>
     </label>
@@ -75,7 +82,7 @@
         required
       />
     </div>
-    <p class="hint" id="password-hint">
+    <p class="hint password-rule" id="password-hint">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
         <path d="m5 12.5 4.5 4.5L19 7.5" />
       </svg>
@@ -88,8 +95,8 @@
       </svg>
     </button>
   </form>
-  <p class="card-footer">
-    Already have an account?
-    <a href="/signin{{ return_to_query }}">Sign in</a>
-  </p>
+  <p class="divider">Already have an account?</p>
+  <a class="button secondary block" href="/signin{{ return_to_query }}">
+    Sign in instead
+  </a>
 {% endblock %}

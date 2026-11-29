@@ -5,6 +5,11 @@
   own stylesheet in the `styles` block. Values written with {{ ... }} are
   HTML-escaped automatically, which is why no page needs a manual escape call.
 
+  By default a page is a centred card (`body.frame`). A layout that needs a
+  different frame, like layouts/auth.html for sign-in and sign-up, overrides
+  `body_class` and the whole `body` block; base.css scopes the card styles to
+  `.frame` so they do not leak into it.
+
   The header and footer live in templates/partials/. Styles sit next to
   their template (layouts/base.css, pages/*.css) and are served from /css/
   (see src/api/stylesheets.rs). The CSP allows stylesheets from our own origin
@@ -28,13 +33,18 @@
       media="(prefers-color-scheme: dark)"
     />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="/css/base.css" />
+    <link
+      rel="stylesheet"
+      href="{{ crate::api::stylesheets::href("base.css") }}"
+    />
     {% block styles %}{% endblock %}
     <title>{% block title %}Sharpnr{% endblock %} · Sharp-Account</title>
   </head>
-  <body>
-    {% include "partials/header.html" %}
-    <main>{% block content %}{% endblock %}</main>
-    {% include "partials/footer.html" %}
+  <body class="{% block body_class %}frame{% endblock %}">
+    {% block body %}
+      {% include "partials/header.html" %}
+      <main>{% block content %}{% endblock %}</main>
+      {% include "partials/footer.html" %}
+    {% endblock %}
   </body>
 </html>

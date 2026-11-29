@@ -1,7 +1,10 @@
 {% extends "layouts/base.html" %}
 {% block title %}{{ title }}{% endblock %}
 {% block styles %}
-  <link rel="stylesheet" href="/css/error.css" />
+  <link
+    rel="stylesheet"
+    href="{{ crate::api::stylesheets::href("error.css") }}"
+  />
 {% endblock %}
 
 {% block content %}

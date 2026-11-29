@@ -49,8 +49,21 @@ async fn stylesheets_are_served_as_cacheable_css(pool: PgPool) {
 async fn pages_link_stylesheets_without_allowing_inline_styles(pool: PgPool) {
     let app = TestApp::new(pool);
     let response = app.get("/signin").await;
-    assert!(response.body.contains(r#"href="/css/base.css""#));
-    assert!(response.body.contains(r#"href="/css/signin.css""#));
+    // Links carry a content hash (`?v=…`) so a deploy's new CSS is never
+    // paired with the browser's cached copy of the old one.
+    assert!(response.body.contains(r#"href="/css/base.css?v="#));
+    assert!(response.body.contains(r#"href="/css/auth.css?v="#));
+    assert!(response.body.contains(r#"href="/css/signin.css?v="#));
+    let auth_css = response
+        .body
+        .split(r#"href=""#)
+        .find_map(|rest| {
+            rest.split('"')
+                .next()
+                .filter(|url| url.starts_with("/css/auth.css?v="))
+        })
+        .unwrap();
+    assert_eq!(app.get(auth_css).await.status, StatusCode::OK);
     assert!(!response.body.contains("<style"));
 
     let csp = response.headers["content-security-policy"]

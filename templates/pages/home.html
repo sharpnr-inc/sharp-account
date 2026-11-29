@@ -1,7 +1,10 @@
 {% extends "layouts/base.html" %}
 {% block title %}Account{% endblock %}
 {% block styles %}
-  <link rel="stylesheet" href="/css/home.css" />
+  <link
+    rel="stylesheet"
+    href="{{ crate::api::stylesheets::href("home.css") }}"
+  />
 {% endblock %}
 
 {% block content %}
