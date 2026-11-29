@@ -1,5 +1,5 @@
 /*
-  Sign-in and sign-up frame (layouts/auth.html, body class `.split`).
+  Home, sign-in and sign-up frame (layouts/auth.html, body class `.split`).
 
   A brand panel on the left and the form column on the right, after the
   shadcn/ui login-02 block and the earlier auth.sharpnr.com. Tokens, fields,

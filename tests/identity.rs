@@ -88,6 +88,19 @@ async fn security_headers_are_present(pool: PgPool) {
 }
 
 #[sqlx::test]
+async fn signed_out_home_page_offers_sign_in_and_sign_up(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let response = app.get("/").await;
+    assert_eq!(response.status, StatusCode::OK);
+    // Same split frame as the sign-in and sign-up pages.
+    assert!(response.body.contains(r#"href="/css/auth.css?v="#));
+    assert!(response.body.contains(r#"href="/css/home.css?v="#));
+    assert!(response.body.contains(r#"href="/signin""#));
+    assert!(response.body.contains(r#"href="/signup""#));
+    assert!(!response.body.contains(r#"action="/logout""#));
+}
+
+#[sqlx::test]
 async fn sign_up_creates_account_and_session(pool: PgPool) {
     let app = TestApp::new(pool);
     let mut browser = Browser::new(&app);

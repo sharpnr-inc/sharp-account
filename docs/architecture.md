@@ -130,7 +130,7 @@ src/
 templates/                   HTML, rendered with Askama; each .css sits next to its page
 ├── layouts/
 │   ├── base.html  base.css  shared shell: <head>, centred-card page frame
-│   └── auth.html  auth.css  split frame for sign-in/sign-up: brand panel + form
+│   └── auth.html  auth.css  split frame for home/sign-in/sign-up: brand panel + form
 ├── partials/
 │   ├── header.html          mark and Sharp-Account wordmark
 │   └── footer.html
