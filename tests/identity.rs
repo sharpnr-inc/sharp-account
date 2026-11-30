@@ -88,16 +88,65 @@ async fn security_headers_are_present(pool: PgPool) {
 }
 
 #[sqlx::test]
-async fn signed_out_home_page_offers_sign_in_and_sign_up(pool: PgPool) {
+async fn root_page_is_the_sign_up_form(pool: PgPool) {
     let app = TestApp::new(pool);
     let response = app.get("/").await;
     assert_eq!(response.status, StatusCode::OK);
-    // Same split frame as the sign-in and sign-up pages.
     assert!(response.body.contains(r#"href="/css/auth.css?v="#));
-    assert!(response.body.contains(r#"href="/css/home.css?v="#));
+    assert!(response.body.contains(r#"href="/css/signup.css?v="#));
+    assert!(response.body.contains(r#"action="/""#));
     assert!(response.body.contains(r#"href="/signin""#));
-    assert!(response.body.contains(r#"href="/signup""#));
     assert!(!response.body.contains(r#"action="/logout""#));
+}
+
+#[sqlx::test]
+async fn old_sign_up_url_redirects_to_root_keeping_return_to(pool: PgPool) {
+    let app = TestApp::new(pool);
+
+    let plain = app.get("/signup").await;
+    assert_eq!(plain.status, StatusCode::SEE_OTHER);
+    assert_eq!(plain.location(), "/");
+
+    let with_return = app
+        .get("/signup?return_to=%2Foauth%2Fauthorize%3Fclient_id%3Dabc")
+        .await;
+    assert_eq!(with_return.status, StatusCode::SEE_OTHER);
+    assert_eq!(
+        with_return.location(),
+        "/?return_to=%2Foauth%2Fauthorize%3Fclient_id%3Dabc"
+    );
+
+    // An off-site return_to is dropped here too, not passed along.
+    let evil = app
+        .get("/signup?return_to=https%3A%2F%2Fevil.example")
+        .await;
+    assert_eq!(evil.location(), "/?return_to=%2Faccount");
+}
+
+#[sqlx::test]
+async fn account_page_requires_sign_in(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let response = app.get("/account").await;
+    assert_eq!(response.status, StatusCode::SEE_OTHER);
+    assert_eq!(response.location(), "/signin?return_to=%2Faccount");
+}
+
+#[sqlx::test]
+async fn signed_in_root_goes_to_account_unless_mid_flow(pool: PgPool) {
+    let app = TestApp::new(pool);
+    app.create_user("user@example.com").await;
+    let mut browser = Browser::new(&app);
+    browser.sign_in("user@example.com", None).await;
+
+    let root = browser.get("/").await;
+    assert_eq!(root.status, StatusCode::SEE_OTHER);
+    assert_eq!(root.location(), "/account");
+
+    // Reached from a sign-in page during an OAuth flow: show the form, so a
+    // signed-in user can still create a different account.
+    let mid_flow = browser.get("/?return_to=%2Foauth%2Fauthorize").await;
+    assert_eq!(mid_flow.status, StatusCode::OK);
+    assert!(mid_flow.body.contains(r#"action="/""#));
 }
 
 #[sqlx::test]
@@ -105,11 +154,11 @@ async fn sign_up_creates_account_and_session(pool: PgPool) {
     let app = TestApp::new(pool);
     let mut browser = Browser::new(&app);
 
-    let page = browser.get("/signup").await;
+    let page = browser.get("/").await;
     let response = browser
         .submit(
             &page,
-            "/signup",
+            "/",
             &[
                 ("email", "New@Example.com"),
                 ("password", PASSWORD),
@@ -118,14 +167,16 @@ async fn sign_up_creates_account_and_session(pool: PgPool) {
         )
         .await;
     assert_eq!(response.status, StatusCode::SEE_OTHER);
-    assert_eq!(response.location(), "/");
+    assert_eq!(response.location(), "/account");
     assert!(browser.cookies.contains_key("sharp_session"));
 
-    let home = browser.get("/").await;
+    let account = browser.get("/account").await;
+    assert_eq!(account.status, StatusCode::OK);
+    assert!(account.body.contains(r#"href="/css/account.css?v="#));
     assert!(
-        home.body.contains("new@example.com"),
+        account.body.contains("new@example.com"),
         "email should be normalised: {}",
-        home.body
+        account.body
     );
 
     // The password is stored as an Argon2id hash, never in plaintext.
@@ -143,11 +194,11 @@ async fn sign_up_queues_a_welcome_email(pool: PgPool) {
     let app = TestApp::new(pool);
     let mut browser = Browser::new(&app);
 
-    let page = browser.get("/signup").await;
+    let page = browser.get("/").await;
     let response = browser
         .submit(
             &page,
-            "/signup",
+            "/",
             &[("email", "Welcome@Example.com"), ("password", PASSWORD)],
         )
         .await;
@@ -163,12 +214,14 @@ async fn sign_up_queues_a_welcome_email(pool: PgPool) {
     );
     assert_eq!(email.subject, "Welcome to Sharpnr");
     assert!(
-        email.html.contains(r#"href="http://localhost:3000/""#),
+        email
+            .html
+            .contains(r#"href="http://localhost:3000/account""#),
         "{}",
         email.html
     );
     assert!(
-        email.text.contains("http://localhost:3000/"),
+        email.text.contains("http://localhost:3000/account"),
         "{}",
         email.text
     );
@@ -187,11 +240,11 @@ async fn duplicate_email_is_rejected(pool: PgPool) {
     app.create_user("taken@example.com").await;
     let mut browser = Browser::new(&app);
 
-    let page = browser.get("/signup").await;
+    let page = browser.get("/").await;
     let response = browser
         .submit(
             &page,
-            "/signup",
+            "/",
             &[("email", "TAKEN@example.com"), ("password", PASSWORD)],
         )
         .await;
@@ -210,7 +263,7 @@ async fn sign_in_logout_and_session_invalidation(pool: PgPool) {
     let response = browser.sign_in("user@example.com", None).await;
     assert_eq!(response.status, StatusCode::SEE_OTHER);
     let session_cookie = browser.cookies["sharp_session"].clone();
-    assert!(browser.get("/").await.body.contains("signed in as"));
+    assert!(browser.get("/account").await.body.contains("signed in as"));
 
     // The raw session token is not stored in the database.
     let raw_stored: i64 =
@@ -221,9 +274,10 @@ async fn sign_in_logout_and_session_invalidation(pool: PgPool) {
             .unwrap();
     assert_eq!(raw_stored, 0);
 
-    let home = browser.get("/").await;
-    let logout = browser.submit(&home, "/logout", &[]).await;
+    let account = browser.get("/account").await;
+    let logout = browser.submit(&account, "/logout", &[]).await;
     assert_eq!(logout.status, StatusCode::SEE_OTHER);
+    assert_eq!(logout.location(), "/");
     assert!(!browser.cookies.contains_key("sharp_session"));
 
     // Re-using the old cookie after logout must not work: the session was
@@ -231,7 +285,9 @@ async fn sign_in_logout_and_session_invalidation(pool: PgPool) {
     browser
         .cookies
         .insert("sharp_session".into(), session_cookie);
-    assert!(browser.get("/").await.body.contains("not signed in"));
+    let after = browser.get("/account").await;
+    assert_eq!(after.status, StatusCode::SEE_OTHER);
+    assert_eq!(after.location(), "/signin?return_to=%2Faccount");
 }
 
 #[sqlx::test]
@@ -294,7 +350,7 @@ async fn sign_in_does_not_redirect_off_site(pool: PgPool) {
         let response = browser.sign_in("user@example.com", Some(evil)).await;
         assert_eq!(
             response.location(),
-            "/",
+            "/account",
             "return_to {evil:?} must be ignored"
         );
     }

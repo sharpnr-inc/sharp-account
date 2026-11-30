@@ -39,7 +39,10 @@ const STYLESHEETS: &[(&str, &str)] = &[
         "consent.css",
         include_str!("../../templates/pages/consent.css"),
     ),
-    ("home.css", include_str!("../../templates/pages/home.css")),
+    (
+        "account.css",
+        include_str!("../../templates/pages/account.css"),
+    ),
     ("error.css", include_str!("../../templates/pages/error.css")),
     (
         "developer.css",

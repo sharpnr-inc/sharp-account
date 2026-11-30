@@ -91,7 +91,7 @@ rotate its secret, or delete it later. To try the whole flow from a real
 browser app, run the [React test client](examples/react-client).
 
 You can also do the browser part by hand: open
-`http://localhost:3000/signup`, create an account, then visit an authorize URL
+`http://localhost:3000/` (the sign-up page), create an account, then visit an authorize URL
 (see [docs/oauth-flow.md](docs/oauth-flow.md#1-the-client-sends-the-user-to-oauthauthorize)).
 
 ## Commands
@@ -139,7 +139,8 @@ sharpnr-engine's mailer, so both services can share the same settings.
 | Endpoint                                      | Purpose                         | Spec                          |
 | --------------------------------------------- | ------------------------------- | ----------------------------- |
 | `GET /health`                                 | Liveness                        |                               |
-| `GET,POST /signin`, `/signup`, `POST /logout` | Sharpnr account pages           |                               |
+| `GET,POST /`, `/signin`, `POST /logout`       | Sign-up (`/`), sign-in, logout  |                               |
+| `GET /account`                                | Account page (signed in)        |                               |
 | `GET,POST /oauth/authorize`                   | Start of the flow (browser)     | RFC 6749 §4.1, OIDC Core §3.1 |
 | `POST /oauth/consent`                         | Consent screen submit (browser) |                               |
 | `GET,POST /developer/apps[/...]`              | Developer portal (browser)      |                               |

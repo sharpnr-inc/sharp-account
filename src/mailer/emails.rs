@@ -32,7 +32,7 @@ struct WelcomeText<'a> {
 
 /// The email sent right after someone creates a Sharpnr account.
 ///
-/// `account_url` is where the button leads (the Sharp-Account home page).
+/// `account_url` is where the button leads (the `/account` page).
 ///
 /// It deliberately does not greet the user by display name. The address is
 /// not verified yet, so whoever signs up can make us send this email to any

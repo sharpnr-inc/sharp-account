@@ -6,8 +6,8 @@
 //! * "Is this email/password correct?" → [`services::user::authenticate`]
 //! * "Which user owns this browser?" → [`services::session::find_active`]
 //!
-//! It also serves the browser pages for Sharpnr accounts: home, sign-in,
-//! sign-up and logout.
+//! It also serves the browser pages for Sharpnr accounts: sign-up (the root
+//! page, `/`), sign-in, the account page and logout.
 //!
 //! * [`routes`]: URL → handler table for this feature
 //! * [`controllers`]: HTTP handlers for the pages

@@ -74,8 +74,8 @@ src/
 │   └── emails.rs            the data each email template needs (welcome)
 │
 ├── authentication/          Sharpnr accounts (knows nothing about OAuth)
-│   ├── routes.rs            /, /signin, /signup, /logout
-│   ├── controllers/pages.rs home, sign-in, sign-up, logout handlers
+│   ├── routes.rs            / (sign-up), /signin, /account, /logout
+│   ├── controllers/pages.rs sign-up, sign-in, account, logout handlers
 │   ├── dtos.rs              form bodies
 │   ├── services/
 │   │   ├── user.rs          User, sign_up, authenticate
@@ -130,12 +130,12 @@ src/
 templates/                   HTML, rendered with Askama; each .css sits next to its page
 ├── layouts/
 │   ├── base.html  base.css  shared shell: <head>, centred-card page frame
-│   └── auth.html  auth.css  split frame for home/sign-in/sign-up: brand panel + form
+│   └── auth.html  auth.css  split frame for sign-up/sign-in/account: brand panel + form
 ├── partials/
 │   ├── header.html          mark and Sharp-Account wordmark
 │   └── footer.html
 ├── pages/
-│   ├── home.html  signin.html  signup.html
+│   ├── signup.html  signin.html  account.html
 │   ├── consent.html         the "App wants access" screen
 │   ├── error.html
 │   └── developer/           apps.html  new.html  app.html  developer.css

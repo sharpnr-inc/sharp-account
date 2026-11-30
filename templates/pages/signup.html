@@ -19,7 +19,7 @@
       <span>{{ message }}</span>
     </div>
   {% endif %}
-  <form method="post" action="/signup" class="auth-form">
+  <form method="post" action="/" class="auth-form">
     <input type="hidden" name="csrf_token" value="{{ csrf }}" />
     {% if let Some(return_to) = return_to %}
       <input type="hidden" name="return_to" value="{{ return_to }}" />

@@ -1,8 +1,6 @@
-/* Account home page (home.html). The split frame, the lead and the divider
+/* Account page (account.html). The split frame, the lead and the divider
    are in layouts/auth.css; tokens, buttons and the avatar are in
    layouts/base.css. */
-
-/* ---------- Signed in ---------- */
 
 /* The page sits on --bg, not on a card, so the gap ring uses --bg. */
 .avatar-lg {
@@ -156,11 +154,4 @@
 
 .signout button {
   margin-top: 2rem;
-}
-
-/* ---------- Signed out ---------- */
-
-/* The lead already leaves room above the first button. */
-.welcome-actions > .button:first-child {
-  margin-top: 0;
 }

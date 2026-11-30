@@ -49,7 +49,7 @@ Tests: `wrong_password_and_unknown_email_look_identical`, `duplicate_email_is_re
 | Session sent over plain HTTP | `Secure` when issuer is https | `Config::secure_cookies` |
 | Cross-site requests riding the session | `SameSite=Lax` | `pkg/cookie_manager.rs` |
 | Forced consent approval (CSRF) | Double-submit CSRF token on every POST form | `middlewares/csrf.rs` |
-| Login CSRF (victim signed into attacker's account) | Same CSRF token on `/signin` and `/signup` | `authentication/controllers/pages.rs` |
+| Login CSRF (victim signed into attacker's account) | Same CSRF token on `/signin` and `/` (sign-up) | `authentication/controllers/pages.rs` |
 | Session fixation / stale sessions | Old session revoked on sign-in; logout revokes server-side | `pages.rs::start_session`, `logout` |
 | Open redirect via `return_to` | Local paths only; rejects `//host` and `/\host` | `pages.rs::safe_return_to` |
 | Clickjacking the consent button | `X-Frame-Options: DENY`, CSP `frame-ancestors 'none'` | `middlewares/security_headers.rs` |

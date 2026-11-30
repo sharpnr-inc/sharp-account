@@ -31,9 +31,9 @@ use crate::{
 };
 
 #[derive(Template)]
-#[template(path = "pages/home.html")]
-struct HomeTemplate<'a> {
-    user: Option<&'a User>,
+#[template(path = "pages/account.html")]
+struct AccountTemplate<'a> {
+    user: &'a User,
     csrf: &'a str,
 }
 
@@ -42,7 +42,8 @@ struct HomeTemplate<'a> {
 struct SignInTemplate<'a> {
     csrf: &'a str,
     return_to: Option<&'a str>,
-    /// `?return_to=…`, already percent-encoded, for the link to `/signup`.
+    /// `?return_to=…`, already percent-encoded, for the link to the sign-up
+    /// page (`/`).
     return_to_query: String,
     email: &'a str,
     error: Option<&'a str>,
@@ -105,8 +106,8 @@ struct DeveloperAppTemplate<'a> {
     error: Option<&'a str>,
 }
 
-pub fn home_page(user: Option<&User>, csrf: &str) -> Response {
-    render(StatusCode::OK, HomeTemplate { user, csrf })
+pub fn account_page(user: &User, csrf: &str) -> Response {
+    render(StatusCode::OK, AccountTemplate { user, csrf })
 }
 
 pub fn sign_in_page(
@@ -251,7 +252,8 @@ fn render(status: StatusCode, template: impl Template) -> Response {
     }
 }
 
-fn return_to_query(return_to: Option<&str>) -> String {
+/// `?return_to=<path>`, percent-encoded, or `""` when there is no path.
+pub fn return_to_query(return_to: Option<&str>) -> String {
     return_to
         .map(|path| {
             format!(
@@ -347,7 +349,7 @@ mod tests {
         );
         assert!(body.contains("Invalid email or password."), "{body}");
         assert!(
-            body.contains("/signup?return_to=%2Foauth%2Fauthorize"),
+            body.contains(r#"href="/?return_to=%2Foauth%2Fauthorize"#),
             "{body}"
         );
     }

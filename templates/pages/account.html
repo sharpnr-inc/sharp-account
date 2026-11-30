@@ -1,0 +1,96 @@
+{# The account page (`GET /account`), in the split frame of layouts/auth.html.
+
+Only for a signed-in user: the account overview (profile, details,
+developer apps, sign out). Signed-out visitors are sent to /signin first.
+Styled by pages/account.css. #}
+{% extends "layouts/auth.html" %}
+{% block title %}Account{% endblock %}
+{% block auth_styles %}
+  <link
+    rel="stylesheet"
+    href="{{ crate::api::stylesheets::href("account.css") }}"
+  />
+{% endblock %}
+
+{% block content %}
+  <span class="avatar avatar-lg" aria-hidden="true">
+    {% if let Some(name) = user.display_name %}
+      {{ name.chars().next().unwrap_or('?').to_uppercase() }}
+    {% else %}
+      {{ user.email.chars().next().unwrap_or('?').to_uppercase() }}
+    {% endif %}
+  </span>
+  <h1>
+    {% if let Some(name) = user.display_name %}
+      Hi, {{ name }}
+    {% else %}
+      Your Sharpnr account
+    {% endif %}
+  </h1>
+  <p class="lead">
+    You are signed in as <strong>{{ user.email }}</strong>.
+  </p>
+
+  <section class="section" aria-labelledby="account-heading">
+    <h2 class="section-title" id="account-heading">Account</h2>
+    <dl class="details">
+      <div>
+        <dt>Name</dt>
+        <dd>
+          {% if let Some(name) = user.display_name %}
+            {{ name }}
+          {% else %}
+            <span class="unset">Not set</span>
+          {% endif %}
+        </dd>
+      </div>
+      <div>
+        <dt>Email</dt>
+        <dd>
+          {{ user.email }}
+          {% if user.email_verified %}
+            <span class="badge">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m5 12.5 4.5 4.5L19 7.5" />
+              </svg>
+              Verified
+            </span>
+          {% endif %}
+        </dd>
+      </div>
+      <div>
+        <dt>Member since</dt>
+        <dd>{{ user.created_at.format("%B %-d, %Y") }}</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="section" aria-labelledby="developer-heading">
+    <h2 class="section-title" id="developer-heading">Developers</h2>
+    <a class="shortcut" href="/developer/apps">
+      <span class="shortcut-icon" aria-hidden="true">
+        <svg class="icon" viewBox="0 0 24 24">
+          <path d="m8 7-5 5 5 5M16 7l5 5-5 5" />
+        </svg>
+      </span>
+      <span class="shortcut-text">
+        <span class="shortcut-title">Developer apps</span>
+        <span class="shortcut-desc">Add Sign in with Sharpnr to your app</span>
+      </span>
+      <svg class="icon chevron" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="m9 6 6 6-6 6" />
+      </svg>
+    </a>
+  </section>
+
+  <form method="post" action="/logout" class="signout">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}" />
+    <button class="secondary block">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" />
+        <path d="M10 17l-5-5 5-5M5 12h11" />
+      </svg>
+      Sign out
+    </button>
+  </form>
+{% endblock %}

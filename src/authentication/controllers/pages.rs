@@ -1,4 +1,5 @@
-//! Browser pages for Sharpnr accounts: home, sign-in, sign-up, logout.
+//! Browser pages for Sharpnr accounts: sign-up (the root page), sign-in,
+//! the account page and logout.
 
 use axum::{
     Form,
@@ -18,7 +19,7 @@ use crate::{
     },
     mailer::emails,
     middlewares::{
-        auth::CurrentSession,
+        auth::{CurrentSession, SignedInUser},
         csrf::{self, csrf_failure, with_csrf_cookie},
     },
     pkg::cookie_manager,
@@ -28,15 +29,21 @@ use crate::{
     },
 };
 
-/// `GET /`
-pub async fn home(
+/// Where a browser goes after signing in or up when nothing asked for
+/// another page.
+pub const ACCOUNT_PAGE: &str = "/account";
+
+/// `GET /account`: the signed-in user's account overview.
+///
+/// Signed-out visitors are sent to `/signin?return_to=/account` by
+/// [`SignedInUser`].
+pub async fn account(
     State(state): State<AppState>,
     headers: HeaderMap,
-    CurrentSession(session): CurrentSession,
+    SignedInUser(user): SignedInUser,
 ) -> Response {
     let csrf = csrf::issue(&headers, state.config.secure_cookies());
-    let user = session.as_ref().map(|(_, user)| user);
-    with_csrf_cookie(views::home_page(user, &csrf.value), csrf)
+    with_csrf_cookie(views::account_page(&user, &csrf.value), csrf)
 }
 
 /// `GET /signin?return_to=/oauth/authorize?...`
@@ -65,7 +72,7 @@ pub async fn sign_in(
         return csrf_failure();
     }
 
-    let return_to = safe_return_to(form.return_to.as_deref().unwrap_or("/"));
+    let return_to = safe_return_to(form.return_to.as_deref().unwrap_or(ACCOUNT_PAGE));
 
     let user = match user::authenticate(&state.db, &form.email, form.password).await {
         Ok(Some(user)) => user,
@@ -87,19 +94,36 @@ pub async fn sign_in(
     start_session(&state, &headers, &user, return_to).await
 }
 
-/// `GET /signup`
+/// `GET /?return_to=/oauth/authorize?...`: the sign-up form, Sharp-Account's
+/// root page.
+///
+/// A signed-in user who just opens the site is sent to their account page.
+/// With a `return_to` the form is shown anyway: that visitor followed "Create
+/// a Sharpnr account" from a sign-in page in the middle of an OAuth flow, and
+/// wants a new account rather than the one they are signed in with.
 pub async fn sign_up_page(
     State(state): State<AppState>,
     headers: HeaderMap,
+    CurrentSession(session): CurrentSession,
     Query(query): Query<ReturnToQuery>,
 ) -> Response {
+    if session.is_some() && query.return_to.is_none() {
+        return redirect(ACCOUNT_PAGE);
+    }
     let csrf = csrf::issue(&headers, state.config.secure_cookies());
     let return_to = query.return_to.as_deref().map(safe_return_to);
     let page = views::sign_up_page(StatusCode::OK, &csrf.value, return_to, "", "", None);
     with_csrf_cookie(page, csrf)
 }
 
-/// `POST /signup`
+/// `GET /signup`: the sign-up form's old address. Redirects to `/`, keeping
+/// `return_to`, so existing links and bookmarks still work.
+pub async fn old_sign_up_url(Query(query): Query<ReturnToQuery>) -> Response {
+    let return_to = query.return_to.as_deref().map(safe_return_to);
+    redirect(&format!("/{}", views::return_to_query(return_to)))
+}
+
+/// `POST /`
 pub async fn sign_up(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -108,7 +132,7 @@ pub async fn sign_up(
     if !csrf::verify(&headers, form.csrf_token.as_deref()) {
         return csrf_failure();
     }
-    let return_to = safe_return_to(form.return_to.as_deref().unwrap_or("/"));
+    let return_to = safe_return_to(form.return_to.as_deref().unwrap_or(ACCOUNT_PAGE));
     let display_name = form.display_name.clone().unwrap_or_default();
 
     let account = NewAccount {
@@ -136,7 +160,7 @@ pub async fn sign_up(
 
     // Queued, not sent here: a slow or broken mail server never delays or
     // fails the sign-up. The worker in `mailer::engine` delivers it.
-    match emails::welcome(&user, &state.config.url("/")) {
+    match emails::welcome(&user, &state.config.url(ACCOUNT_PAGE)) {
         Ok(email) => state.mailer.send(email),
         Err(err) => {
             tracing::error!(error = %err, user_id = %user.id, "cannot render the welcome email")
@@ -146,7 +170,7 @@ pub async fn sign_up(
     start_session(&state, &headers, &user, return_to).await
 }
 
-/// `POST /logout`
+/// `POST /logout`: ends the session and returns to the sign-up page.
 pub async fn logout(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -208,13 +232,17 @@ async fn start_session(
 /// `/signin?return_to=https://evil.example` would turn our sign-in page into
 /// an open redirector that lends Sharpnr's credibility to phishing links.
 /// `//evil.example` and `/\evil.example` are rejected too: browsers treat both
-/// as links to another host.
+/// as links to another host. A rejected value becomes [`ACCOUNT_PAGE`].
 pub fn safe_return_to(candidate: &str) -> &str {
     let is_local_path = candidate.starts_with('/')
         && !candidate.starts_with("//")
         && !candidate.contains('\\')
         && !candidate.chars().any(char::is_control);
-    if is_local_path { candidate } else { "/" }
+    if is_local_path {
+        candidate
+    } else {
+        ACCOUNT_PAGE
+    }
 }
 
 #[cfg(test)]
@@ -237,7 +265,11 @@ mod tests {
             "",
             "/a\nb",
         ] {
-            assert_eq!(safe_return_to(bad), "/", "{bad:?} must be rejected");
+            assert_eq!(
+                safe_return_to(bad),
+                ACCOUNT_PAGE,
+                "{bad:?} must be rejected"
+            );
         }
     }
 }

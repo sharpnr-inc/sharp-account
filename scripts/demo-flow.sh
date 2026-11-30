@@ -40,12 +40,12 @@ echo "code_verifier  = $VERIFIER   (kept secret by the client)"
 echo "code_challenge = $CHALLENGE  (sent in the browser redirect)"
 
 step "Browser: create a Sharpnr account ($EMAIL)"
-SIGNUP_PAGE="$(curl -s -c "$JAR" -b "$JAR" "$BASE/signup")"
+SIGNUP_PAGE="$(curl -s -c "$JAR" -b "$JAR" "$BASE/")"
 CSRF="$(hidden csrf_token <<<"$SIGNUP_PAGE")"
-curl -s -o /dev/null -w 'POST /signup -> %{http_code} %{redirect_url}\n' -c "$JAR" -b "$JAR" \
+curl -s -o /dev/null -w 'POST / (sign up) -> %{http_code} %{redirect_url}\n' -c "$JAR" -b "$JAR" \
   --data-urlencode "csrf_token=$CSRF" --data-urlencode "email=$EMAIL" \
   --data-urlencode "password=$PASSWORD" --data-urlencode "display_name=Demo User" \
-  "$BASE/signup"
+  "$BASE/"
 
 step "Browser: follow the client's link to /oauth/authorize"
 AUTHORIZE_URL="$BASE/oauth/authorize?response_type=code&client_id=$CLIENT_ID&redirect_uri=$(jq -rn --arg v "$REDIRECT_URI" '$v|@uri')&scope=openid%20profile%20email%20offline_access&state=$STATE&nonce=$NONCE&code_challenge=$CHALLENGE&code_challenge_method=S256"

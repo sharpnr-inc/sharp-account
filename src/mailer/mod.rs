@@ -7,7 +7,7 @@
 //! Sending an email from a handler is two calls:
 //!
 //! ```ignore
-//! let email = emails::welcome(&user, &state.config.url("/"))?;
+//! let email = emails::welcome(&user, &state.config.url("/account"))?;
 //! state.mailer.send(email); // queued; returns immediately
 //! ```
 //!

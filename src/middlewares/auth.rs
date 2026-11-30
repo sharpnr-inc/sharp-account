@@ -12,9 +12,12 @@ use axum::{
 
 use crate::{
     AppState,
-    authentication::services::{
-        session::{self, SESSION_COOKIE, Session},
-        user::User,
+    authentication::{
+        controllers::pages::ACCOUNT_PAGE,
+        services::{
+            session::{self, SESSION_COOKIE, Session},
+            user::User,
+        },
     },
     pkg::cookie_manager,
     shared::response::{internal_error, redirect},
@@ -48,7 +51,7 @@ impl FromRequestParts<AppState> for CurrentSession {
 /// Like `RequireAuth` middleware in Gin: if nobody is signed in, the handler
 /// never runs and the browser is sent to `/signin`. For a GET the sign-in
 /// page returns to the same URL afterwards. A form submission has no page to
-/// return to (replaying it as a GET would fail), so it returns to `/`.
+/// return to (replaying it as a GET would fail), so it returns to `/account`.
 pub struct SignedInUser(pub User);
 
 impl FromRequestParts<AppState> for SignedInUser {
@@ -65,7 +68,7 @@ impl FromRequestParts<AppState> for SignedInUser {
 
         let return_to = match (&parts.method, parts.uri.path_and_query()) {
             (&Method::GET, Some(path)) => path.as_str(),
-            _ => "/",
+            _ => ACCOUNT_PAGE,
         };
         let query = url::form_urlencoded::Serializer::new(String::new())
             .append_pair("return_to", return_to)
