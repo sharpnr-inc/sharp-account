@@ -3,13 +3,27 @@
 use chrono::{DateTime, Utc};
 use sea_orm::{
     ActiveValue::Set,
-    ColumnTrait, ConnectionTrait, DbErr, EntityTrait, Insert, QueryFilter,
+    ColumnTrait, ConnectionTrait, DbErr, EntityTrait, Insert, QueryFilter, QueryOrder,
     prelude::DateTimeUtc,
     sea_query::{Expr, OnConflict},
 };
 use uuid::Uuid;
 
-use crate::oauth::models::oauth_consents::{ActiveModel, Column, Entity as Consents};
+use crate::oauth::models::oauth_consents::{ActiveModel, Column, Entity as Consents, Model};
+
+/// Every client a user has approved and not revoked, most recently
+/// approved first.
+pub async fn list_active_by_user(
+    db: &impl ConnectionTrait,
+    user_id: Uuid,
+) -> Result<Vec<Model>, DbErr> {
+    Consents::find()
+        .filter(Column::UserId.eq(user_id))
+        .filter(Column::RevokedAt.is_null())
+        .order_by_desc(Column::UpdatedAt)
+        .all(db)
+        .await
+}
 
 /// Returns the approved scope names, ignoring revoked consents.
 pub async fn find_active(

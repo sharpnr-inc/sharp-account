@@ -1,0 +1,132 @@
+{#
+  Dashboard layout for signed-in pages, styled by layouts/dashboard.css.
+
+  Left: a sidebar with the mark, the navigation, and the signed-in user with
+  the sign-out button. Below 900px it becomes a top bar, with the
+  navigation as a row of tabs underneath. Right: the page's `content`
+  block in a wide column, and the "Secured by" footer.
+
+  The page's template struct must have `user: &User` and `csrf: &str`: the
+  sidebar shows the user and posts the sign-out form with that CSRF token.
+  The sign-out form is the only form in the layout, so a page's own forms
+  are the only others on it.
+
+  Child pages set `title`, `content`, may add a stylesheet in
+  `dashboard_styles`, and mark their nav entry as the current page by
+  filling its block with `aria-current="page"`: `nav_overview` or
+  `nav_developer`. The "Connected apps" and "Sessions" entries jump to
+  sections of the overview, so they never need it.
+
+  No scripts (the CSP allows none): every link is a plain link and the
+  sidebar is CSS only.
+#}
+{% extends "layouts/base.html" %}
+
+{% block styles %}
+  <link
+    rel="stylesheet"
+    href="{{ crate::api::stylesheets::href("dashboard.css") }}"
+  />
+  {% block dashboard_styles %}{% endblock %}
+{% endblock %}
+
+{% block body_class %}dash{% endblock %}
+
+{% block body %}
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <aside class="sidebar">
+    <a class="brand" href="/account" aria-label="Sharp-Account home">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <polygon points="8,56 18,8 32,8" fill="currentColor" />
+        <polygon points="8,56 38,10 50,20" fill="currentColor" />
+        <polygon points="8,56 56,28 56,46" fill="#ec3013" />
+      </svg>
+      <span class="wordmark">Sharp-Account</span>
+    </a>
+
+    <nav class="nav" aria-label="Account">
+      <p class="nav-heading">Account</p>
+      <ul>
+        <li>
+          <a href="/account" {% block nav_overview %}{% endblock %}>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3.5" y="3.5" width="7" height="8" rx="1.5" />
+              <rect x="13.5" y="3.5" width="7" height="5" rx="1.5" />
+              <rect x="13.5" y="11.5" width="7" height="9" rx="1.5" />
+              <rect x="3.5" y="14.5" width="7" height="6" rx="1.5" />
+            </svg>
+            Overview
+          </a>
+        </li>
+        <li>
+          <a href="/account#connected-apps">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"
+              />
+              <path
+                d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"
+              />
+            </svg>
+            Connected apps
+          </a>
+        </li>
+        <li>
+          <a href="/account#sessions">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="4.5" width="18" height="12" rx="2" />
+              <path d="M8 20h8M12 16.5V20" />
+            </svg>
+            Sessions
+          </a>
+        </li>
+      </ul>
+
+      <p class="nav-heading">Developers</p>
+      <ul>
+        <li>
+          <a href="/developer/apps" {% block nav_developer %}{% endblock %}>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m8 7-5 5 5 5M16 7l5 5-5 5" />
+            </svg>
+            Developer apps
+          </a>
+        </li>
+      </ul>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="me">
+        <span class="avatar" aria-hidden="true">
+          {% if let Some(name) = user.display_name %}
+            {{ crate::shared::views::initial(name.as_str()) }}
+          {% else %}
+            {{ crate::shared::views::initial(user.email.as_str()) }}
+          {% endif %}
+        </span>
+        <span class="me-text">
+          {% if let Some(name) = user.display_name %}
+            <span class="me-name">{{ name }}</span>
+          {% endif %}
+          <span class="me-email">{{ user.email }}</span>
+        </span>
+      </div>
+      <form method="post" action="/logout" class="signout">
+        <input type="hidden" name="csrf_token" value="{{ csrf }}" />
+        <button class="secondary">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" />
+            <path d="M10 17l-5-5 5-5M5 12h11" />
+          </svg>
+          Sign out
+        </button>
+      </form>
+    </div>
+  </aside>
+
+  <div class="workspace">
+    <main id="main">{% block content %}{% endblock %}</main>
+    {% include "partials/footer.html" %}
+  </div>
+{% endblock %}

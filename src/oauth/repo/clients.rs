@@ -33,6 +33,21 @@ pub async fn find_by_client_id(
         .await
 }
 
+/// Looks clients up by their UUID primary keys. Unknown ids are simply
+/// absent from the result, which is in no particular order.
+pub async fn find_by_ids(
+    db: &impl ConnectionTrait,
+    ids: &[Uuid],
+) -> Result<Vec<OAuthClient>, DbErr> {
+    if ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    Clients::find()
+        .filter(Column::Id.is_in(ids.iter().copied()))
+        .all(db)
+        .await
+}
+
 /// The clients a developer-portal user registered, newest first.
 pub async fn list_by_owner(
     db: &impl ConnectionTrait,

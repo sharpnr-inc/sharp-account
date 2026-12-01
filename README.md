@@ -140,7 +140,7 @@ sharpnr-engine's mailer, so both services can share the same settings.
 | --------------------------------------------- | ------------------------------- | ----------------------------- |
 | `GET /health`                                 | Liveness                        |                               |
 | `GET,POST /`, `/signin`, `POST /logout`       | Sign-up (`/`), sign-in, logout  |                               |
-| `GET /account`                                | Account page (signed in)        |                               |
+| `GET /account`                                | Account dashboard (signed in)   |                               |
 | `GET,POST /oauth/authorize`                   | Start of the flow (browser)     | RFC 6749 §4.1, OIDC Core §3.1 |
 | `POST /oauth/consent`                         | Consent screen submit (browser) |                               |
 | `GET,POST /developer/apps[/...]`              | Developer portal (browser)      |                               |

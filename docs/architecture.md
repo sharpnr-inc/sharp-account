@@ -73,14 +73,16 @@ src/
 │   ├── engine.rs            Mailer::send (queue) + background SMTP worker
 │   └── emails.rs            the data each email template needs (welcome)
 │
-├── authentication/          Sharpnr accounts (knows nothing about OAuth)
+├── authentication/          Sharpnr accounts (OAuth depends on it, not the reverse)
 │   ├── routes.rs            / (sign-up), /signin, /account, /logout
-│   ├── controllers/pages.rs sign-up, sign-in, account, logout handlers
+│   ├── controllers/pages.rs sign-up, sign-in, account dashboard, logout handlers
 │   ├── dtos.rs              form bodies
 │   ├── services/
 │   │   ├── user.rs          User, sign_up, authenticate
 │   │   ├── password.rs      Argon2id hashing on the blocking thread pool
-│   │   └── session.rs       browser sessions (cookie token ↔ hashed row)
+│   │   ├── session.rs       browser sessions (cookie token ↔ hashed row)
+│   │   └── account.rs       dashboard overview: sessions, connected and developer
+│   │                        apps (the one place it reads OAuth data)
 │   ├── repo/                users.rs  sessions.rs
 │   └── models/              users.rs  user_sessions.rs
 │
@@ -130,12 +132,14 @@ src/
 templates/                   HTML, rendered with Askama; each .css sits next to its page
 ├── layouts/
 │   ├── base.html  base.css  shared shell: <head>, centred-card page frame
-│   └── auth.html  auth.css  split frame for sign-up/sign-in/account: brand panel + form
+│   ├── auth.html  auth.css  split frame for sign-up/sign-in: brand panel + form
+│   └── dashboard.html  dashboard.css  signed-in frame: sidebar nav + wide content
 ├── partials/
 │   ├── header.html          mark and Sharp-Account wordmark
 │   └── footer.html
 ├── pages/
-│   ├── signup.html  signin.html  account.html
+│   ├── signup.html  signin.html
+│   ├── account.html         the account dashboard: stats, profile, apps, sessions
 │   ├── consent.html         the "App wants access" screen
 │   ├── error.html
 │   └── developer/           apps.html  new.html  app.html  developer.css

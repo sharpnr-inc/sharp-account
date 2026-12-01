@@ -13,13 +13,14 @@ use crate::{
     authentication::{
         dtos::{CsrfForm, ReturnToQuery, SignInForm, SignUpForm},
         services::{
+            account,
             session::{self, SESSION_COOKIE, SESSION_TTL},
             user::{self, NewAccount, SignUpError, User},
         },
     },
     mailer::emails,
     middlewares::{
-        auth::{CurrentSession, SignedInUser},
+        auth::{CurrentSession, SignedInSession},
         csrf::{self, csrf_failure, with_csrf_cookie},
     },
     pkg::cookie_manager,
@@ -33,17 +34,23 @@ use crate::{
 /// another page.
 pub const ACCOUNT_PAGE: &str = "/account";
 
-/// `GET /account`: the signed-in user's account overview.
+/// `GET /account`: the signed-in user's dashboard (profile, connected apps,
+/// signed-in browsers, developer apps).
 ///
 /// Signed-out visitors are sent to `/signin?return_to=/account` by
-/// [`SignedInUser`].
+/// [`SignedInSession`].
 pub async fn account(
     State(state): State<AppState>,
     headers: HeaderMap,
-    SignedInUser(user): SignedInUser,
+    SignedInSession(session, user): SignedInSession,
 ) -> Response {
+    let overview = match account::overview(&state.db, &user, &session).await {
+        Ok(overview) => overview,
+        Err(err) => return internal_error(err),
+    };
     let csrf = csrf::issue(&headers, state.config.secure_cookies());
-    with_csrf_cookie(views::account_page(&user, &csrf.value), csrf)
+    let page = views::account_page(&user, &session, &overview, &csrf.value);
+    with_csrf_cookie(page, csrf)
 }
 
 /// `GET /signin?return_to=/oauth/authorize?...`

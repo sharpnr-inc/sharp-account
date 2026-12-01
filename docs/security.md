@@ -199,5 +199,6 @@ client credentials or bearer tokens. Browser pages (`/signin`,
 * Rate limiting and login throttling
 * `audit_events` table (events currently go to the log)
 * Email verification
-* Consent and session management UI (revoking an app from the account page)
+* Revoking a connected app or another session from the account dashboard
+  (it lists both, read-only, for now)
 * Automated key rotation

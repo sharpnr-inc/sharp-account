@@ -25,16 +25,29 @@ use axum::{
 };
 
 use crate::{
-    authentication::services::user::User,
+    authentication::services::{account::AccountOverview, session::Session, user::User},
     developer::dtos::AppForm,
-    oauth::{repo::scopes::ScopeDescription, services::client::OAuthClient},
+    oauth::{
+        repo::scopes::ScopeDescription,
+        services::{client::OAuthClient, consent::ConnectedApp},
+    },
 };
+
+/// How many of the user's developer apps the dashboard lists by name.
+const DASHBOARD_DEVELOPER_APPS: usize = 3;
 
 #[derive(Template)]
 #[template(path = "pages/account.html")]
 struct AccountTemplate<'a> {
     user: &'a User,
     csrf: &'a str,
+    /// The session this request came from, marked "This browser".
+    current_session: &'a Session,
+    sessions: &'a [Session],
+    connected_apps: &'a [ConnectedApp],
+    /// The newest few of the user's developer apps.
+    developer_apps: &'a [OAuthClient],
+    developer_app_count: usize,
 }
 
 #[derive(Template)]
@@ -106,8 +119,26 @@ struct DeveloperAppTemplate<'a> {
     error: Option<&'a str>,
 }
 
-pub fn account_page(user: &User, csrf: &str) -> Response {
-    render(StatusCode::OK, AccountTemplate { user, csrf })
+/// The account dashboard.
+pub fn account_page(
+    user: &User,
+    current_session: &Session,
+    overview: &AccountOverview,
+    csrf: &str,
+) -> Response {
+    let developer_apps = &overview.developer_apps;
+    render(
+        StatusCode::OK,
+        AccountTemplate {
+            user,
+            csrf,
+            current_session,
+            sessions: &overview.sessions,
+            connected_apps: &overview.connected_apps,
+            developer_apps: &developer_apps[..developer_apps.len().min(DASHBOARD_DEVELOPER_APPS)],
+            developer_app_count: developer_apps.len(),
+        },
+    )
 }
 
 pub fn sign_in_page(
@@ -252,6 +283,17 @@ fn render(status: StatusCode, template: impl Template) -> Response {
     }
 }
 
+/// The first letter of `text`, upper-cased, for an avatar or icon tile
+/// (`"kashif"` → `"K"`). `"?"` for an empty string.
+///
+/// Called from templates as `{{ crate::shared::views::initial(name) }}`.
+pub fn initial(text: &str) -> String {
+    match text.trim().chars().next() {
+        Some(first) => first.to_uppercase().collect(),
+        None => "?".to_owned(),
+    }
+}
+
 /// `?return_to=<path>`, percent-encoded, or `""` when there is no path.
 pub fn return_to_query(return_to: Option<&str>) -> String {
     return_to
@@ -327,6 +369,50 @@ mod tests {
                 || body.contains(r#"value="&quot;&gt;&lt;script&gt;""#),
             "{body}"
         );
+    }
+
+    #[test]
+    fn account_page_escapes_app_names_and_marks_this_browser() {
+        let user = user();
+        let session = |id| Session {
+            id,
+            user_id: user.id,
+            session_token_hash: "hash".to_owned().into(),
+            expires_at: Utc::now(),
+            created_at: Utc::now(),
+            revoked_at: None,
+        };
+        let current = session(Uuid::now_v7());
+        let other = session(Uuid::now_v7());
+        let hostile = r#""><script>alert("xss")</script>"#;
+
+        let body = body_of(AccountTemplate {
+            user: &user,
+            csrf: "token",
+            current_session: &current,
+            sessions: &[current.clone(), other],
+            connected_apps: &[ConnectedApp {
+                name: hostile.to_owned(),
+                permissions: vec!["See your email address".to_owned()],
+                connected_at: Utc::now(),
+            }],
+            developer_apps: &[],
+            developer_app_count: 0,
+        });
+
+        // The name appears as text and inside an aria-label attribute.
+        assert!(!body.contains("<script>"), "{body}");
+        assert!(!body.contains(r#""><script"#), "{body}");
+        assert!(body.contains("See your email address"), "{body}");
+        assert_eq!(body.matches("This browser").count(), 1, "{body}");
+        assert_eq!(body.matches("Browser session").count(), 1, "{body}");
+    }
+
+    #[test]
+    fn initial_is_the_upper_cased_first_letter() {
+        assert_eq!(initial("kashif"), "K");
+        assert_eq!(initial("  émile"), "É");
+        assert_eq!(initial(""), "?");
     }
 
     #[test]

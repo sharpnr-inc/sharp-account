@@ -1,4 +1,5 @@
-//! Who is signed in: the [`CurrentSession`] and [`SignedInUser`] extractors.
+//! Who is signed in: the [`CurrentSession`], [`SignedInUser`] and
+//! [`SignedInSession`] extractors.
 //!
 //! This plays the role of an auth middleware. Axum extractors run before the
 //! handler, so listing `CurrentSession` in a handler's arguments is enough to
@@ -61,9 +62,26 @@ impl FromRequestParts<AppState> for SignedInUser {
         parts: &mut Parts,
         state: &AppState,
     ) -> Result<Self, Self::Rejection> {
+        let SignedInSession(_, user) = SignedInSession::from_request_parts(parts, state).await?;
+        Ok(SignedInUser(user))
+    }
+}
+
+/// [`SignedInUser`] plus the browser session it came from, for pages that
+/// need to know *which* session is this one (the dashboard marks it "This
+/// browser"). Same redirect to `/signin` when nobody is signed in.
+pub struct SignedInSession(pub Session, pub User);
+
+impl FromRequestParts<AppState> for SignedInSession {
+    type Rejection = Response;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
         let CurrentSession(session) = CurrentSession::from_request_parts(parts, state).await?;
-        if let Some((_, user)) = session {
-            return Ok(SignedInUser(user));
+        if let Some((session, user)) = session {
+            return Ok(SignedInSession(session, user));
         }
 
         let return_to = match (&parts.method, parts.uri.path_and_query()) {

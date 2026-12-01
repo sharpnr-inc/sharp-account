@@ -3,7 +3,7 @@
 mod common;
 
 use axum::http::StatusCode;
-use common::{Browser, PASSWORD, TestApp};
+use common::{Browser, PASSWORD, TestApp, authorize_and_approve, authorize_uri, new_pkce};
 use sqlx::PgPool;
 
 #[sqlx::test]
@@ -288,6 +288,46 @@ async fn sign_in_logout_and_session_invalidation(pool: PgPool) {
     let after = browser.get("/account").await;
     assert_eq!(after.status, StatusCode::SEE_OTHER);
     assert_eq!(after.location(), "/signin?return_to=%2Faccount");
+}
+
+#[sqlx::test]
+async fn account_dashboard_lists_connected_apps_and_sessions(pool: PgPool) {
+    let app = TestApp::new(pool);
+    app.create_user("user@example.com").await;
+    let client = app.register_client("openid email", true).await;
+
+    // The same user, signed in on two browsers.
+    let mut laptop = Browser::new(&app);
+    laptop.sign_in("user@example.com", None).await;
+    let mut browser = Browser::new(&app);
+    browser.sign_in("user@example.com", None).await;
+
+    let page = browser.get("/account").await;
+    assert_eq!(page.status, StatusCode::OK);
+    assert!(page.body.contains("No connected apps yet"), "{}", page.body);
+    assert!(page.body.contains(r#"href="/css/dashboard.css?v="#));
+
+    let pkce = new_pkce();
+    let uri = authorize_uri(&client.client.client_id, "openid email", &pkce, &[]);
+    authorize_and_approve(&mut browser, &uri).await;
+
+    let page = browser.get("/account").await;
+    assert!(page.body.contains("Example App"), "{}", page.body);
+    assert!(
+        page.body.contains("See your email address"),
+        "{}",
+        page.body
+    );
+    assert!(!page.body.contains("No connected apps yet"));
+    // This browser is marked; the laptop's session is listed as another one.
+    assert_eq!(page.body.matches("This browser").count(), 1);
+    assert_eq!(page.body.matches("Browser session").count(), 1);
+    assert!(
+        page.body.find("This browser") < page.body.find("Browser session"),
+        "the current session is listed first"
+    );
+    // Sign-out is the only form, so the page carries exactly one CSRF field.
+    assert_eq!(page.hidden_fields().len(), 1);
 }
 
 #[sqlx::test]

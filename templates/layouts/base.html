@@ -6,7 +6,8 @@
   HTML-escaped automatically, which is why no page needs a manual escape call.
 
   By default a page is a centred card (`body.frame`). A layout that needs a
-  different frame, like layouts/auth.html for sign-up, sign-in and account, overrides
+  different frame, like layouts/auth.html (sign-up, sign-in) or
+  layouts/dashboard.html (the signed-in account dashboard), overrides
   `body_class` and the whole `body` block; base.css scopes the card styles to
   `.frame` so they do not leak into it.
 

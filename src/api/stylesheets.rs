@@ -28,6 +28,10 @@ const STYLESHEETS: &[(&str, &str)] = &[
     ("base.css", include_str!("../../templates/layouts/base.css")),
     ("auth.css", include_str!("../../templates/layouts/auth.css")),
     (
+        "dashboard.css",
+        include_str!("../../templates/layouts/dashboard.css"),
+    ),
+    (
         "signin.css",
         include_str!("../../templates/pages/signin.css"),
     ),

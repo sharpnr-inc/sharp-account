@@ -1,96 +1,277 @@
-{# The account page (`GET /account`), in the split frame of layouts/auth.html.
+{# The account dashboard (`GET /account`), in layouts/dashboard.html.
 
-Only for a signed-in user: the account overview (profile, details,
-developer apps, sign out). Signed-out visitors are sent to /signin first.
+Only for a signed-in user: a greeting, three stat tiles, the profile, the
+user's developer apps, the apps they connected with "Sign in with Sharpnr",
+and the browsers they are signed in on. Signed-out visitors are sent to
+/signin first. The data comes from authentication::services::account.
+
+The page is read-only: the one form is sign-out, in the layout. Times are
+UTC because there is no script to convert them to the viewer's zone.
 Styled by pages/account.css. #}
-{% extends "layouts/auth.html" %}
+{% extends "layouts/dashboard.html" %}
 {% block title %}Account{% endblock %}
-{% block auth_styles %}
+{% block dashboard_styles %}
   <link
     rel="stylesheet"
     href="{{ crate::api::stylesheets::href("account.css") }}"
   />
 {% endblock %}
+{% block nav_overview %}aria-current="page"{% endblock %}
 
 {% block content %}
-  <span class="avatar avatar-lg" aria-hidden="true">
-    {% if let Some(name) = user.display_name %}
-      {{ name.chars().next().unwrap_or('?').to_uppercase() }}
-    {% else %}
-      {{ user.email.chars().next().unwrap_or('?').to_uppercase() }}
-    {% endif %}
-  </span>
-  <h1>
-    {% if let Some(name) = user.display_name %}
-      Hi, {{ name }}
-    {% else %}
-      Your Sharpnr account
-    {% endif %}
-  </h1>
-  <p class="lead">
-    You are signed in as <strong>{{ user.email }}</strong>.
-  </p>
+  <header class="greeting">
+    <span class="avatar avatar-lg" aria-hidden="true">
+      {% if let Some(name) = user.display_name %}
+        {{ crate::shared::views::initial(name.as_str()) }}
+      {% else %}
+        {{ crate::shared::views::initial(user.email.as_str()) }}
+      {% endif %}
+    </span>
+    <div>
+      <h1>
+        {% if let Some(name) = user.display_name %}
+          Welcome back, {{ name }}
+        {% else %}
+          Your Sharpnr account
+        {% endif %}
+      </h1>
+      <p class="lead">
+        You are signed in as <strong>{{ user.email }}</strong>.
+      </p>
+    </div>
+  </header>
 
-  <section class="section" aria-labelledby="account-heading">
-    <h2 class="section-title" id="account-heading">Account</h2>
-    <dl class="details">
-      <div>
-        <dt>Name</dt>
-        <dd>
-          {% if let Some(name) = user.display_name %}
-            {{ name }}
-          {% else %}
-            <span class="unset">Not set</span>
-          {% endif %}
-        </dd>
-      </div>
-      <div>
-        <dt>Email</dt>
-        <dd>
-          {{ user.email }}
-          {% if user.email_verified %}
-            <span class="badge">
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="m5 12.5 4.5 4.5L19 7.5" />
-              </svg>
-              Verified
-            </span>
-          {% endif %}
-        </dd>
-      </div>
-      <div>
-        <dt>Member since</dt>
-        <dd>{{ user.created_at.format("%B %-d, %Y") }}</dd>
-      </div>
-    </dl>
-  </section>
-
-  <section class="section" aria-labelledby="developer-heading">
-    <h2 class="section-title" id="developer-heading">Developers</h2>
-    <a class="shortcut" href="/developer/apps">
-      <span class="shortcut-icon" aria-hidden="true">
-        <svg class="icon" viewBox="0 0 24 24">
-          <path d="m8 7-5 5 5 5M16 7l5 5-5 5" />
-        </svg>
-      </span>
-      <span class="shortcut-text">
-        <span class="shortcut-title">Developer apps</span>
-        <span class="shortcut-desc">Add Sign in with Sharpnr to your app</span>
-      </span>
-      <svg class="icon chevron" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="m9 6 6 6-6 6" />
+  <section class="stats" aria-label="At a glance">
+    <a class="stat" href="#connected-apps">
+      <span class="stat-label">Connected apps</span>
+      <span class="stat-value">{{ connected_apps.len() }}</span>
+      <span class="stat-note">Signed in with Sharpnr</span>
+      <svg class="icon stat-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1" />
+        <path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" />
+      </svg>
+    </a>
+    <a class="stat" href="#sessions">
+      <span class="stat-label">Active sessions</span>
+      <span class="stat-value">{{ sessions.len() }}</span>
+      <span class="stat-note">Browsers signed in now</span>
+      <svg class="icon stat-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3" y="4.5" width="18" height="12" rx="2" />
+        <path d="M8 20h8M12 16.5V20" />
+      </svg>
+    </a>
+    <a class="stat" href="/developer/apps">
+      <span class="stat-label">Developer apps</span>
+      <span class="stat-value">{{ developer_app_count }}</span>
+      <span class="stat-note">Registered by you</span>
+      <svg class="icon stat-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="m8 7-5 5 5 5M16 7l5 5-5 5" />
       </svg>
     </a>
   </section>
 
-  <form method="post" action="/logout" class="signout">
-    <input type="hidden" name="csrf_token" value="{{ csrf }}" />
-    <button class="secondary block">
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" />
-        <path d="M10 17l-5-5 5-5M5 12h11" />
-      </svg>
-      Sign out
-    </button>
-  </form>
+  <div class="columns">
+    <section class="card" id="profile" aria-labelledby="profile-heading">
+      <div class="card-head">
+        <h2 id="profile-heading">Profile</h2>
+      </div>
+      <dl class="details">
+        <div>
+          <dt>Name</dt>
+          <dd>
+            {% if let Some(name) = user.display_name %}
+              {{ name }}
+            {% else %}
+              <span class="unset">Not set</span>
+            {% endif %}
+          </dd>
+        </div>
+        <div>
+          <dt>Email</dt>
+          <dd>
+            {{ user.email }}
+            {% if user.email_verified %}
+              <span class="badge badge-good">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m5 12.5 4.5 4.5L19 7.5" />
+                </svg>
+                Verified
+              </span>
+            {% else %}
+              <span class="badge">Not verified</span>
+            {% endif %}
+          </dd>
+        </div>
+        <div>
+          <dt>Member since</dt>
+          <dd>{{ user.created_at.format("%B %-d, %Y") }}</dd>
+        </div>
+        <div>
+          <dt>Account ID</dt>
+          <dd><code>{{ user.id }}</code></dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="card" id="developer" aria-labelledby="developer-heading">
+      <div class="card-head">
+        <h2 id="developer-heading">Developer apps</h2>
+        {% if developer_app_count > 0 %}
+          <a class="card-link" href="/developer/apps">View all</a>
+        {% endif %}
+      </div>
+      {% if developer_apps.is_empty() %}
+        <div class="empty">
+          <span class="empty-mark" aria-hidden="true">
+            <svg class="icon" viewBox="0 0 24 24">
+              <path d="m8 7-5 5 5 5M16 7l5 5-5 5" />
+            </svg>
+          </span>
+          <p class="empty-title">Build with Sharpnr</p>
+          <p class="empty-text">
+            Register an app to add “Sign in with Sharpnr” to your website or
+            mobile app.
+          </p>
+          <a class="button secondary" href="/developer/apps/new">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            Register an app
+          </a>
+        </div>
+      {% else %}
+        <ul class="rows">
+          {% for app in developer_apps %}
+            <li>
+              <a
+                class="row row-link"
+                href="/developer/apps/{{ app.client_id }}"
+              >
+                <span class="tile" aria-hidden="true">
+                  {{ crate::shared::views::initial(app.name.as_str()) }}
+                </span>
+                <span class="row-text">
+                  <span class="row-title">{{ app.name }}</span>
+                  <span class="row-sub">
+                    {% if app.is_confidential() %}
+                      Confidential
+                    {% else %}
+                      Public
+                    {% endif %}
+                    · Created {{ app.created_at.format("%b %-d, %Y") }}
+                  </span>
+                </span>
+                <svg
+                  class="icon chevron"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path d="m9 6 6 6-6 6" />
+                </svg>
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+        {% if developer_app_count > developer_apps.len() %}
+          <p class="card-more">
+            <a href="/developer/apps">
+              {{ developer_app_count - developer_apps.len() }} more
+            </a>
+          </p>
+        {% endif %}
+      {% endif %}
+    </section>
+  </div>
+
+  <section class="card" id="connected-apps" aria-labelledby="connected-heading">
+    <div class="card-head">
+      <div>
+        <h2 id="connected-heading">Connected apps</h2>
+        <p class="card-desc">
+          Apps you signed in to with your Sharpnr account, and what each one can
+          do.
+        </p>
+      </div>
+    </div>
+    {% if connected_apps.is_empty() %}
+      <div class="empty">
+        <span class="empty-mark" aria-hidden="true">
+          <svg class="icon" viewBox="0 0 24 24">
+            <path
+              d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"
+            />
+            <path
+              d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"
+            />
+          </svg>
+        </span>
+        <p class="empty-title">No connected apps yet</p>
+        <p class="empty-text">
+          When you use “Sign in with Sharpnr” on a website or app, it shows up
+          here.
+        </p>
+      </div>
+    {% else %}
+      <ul class="rows">
+        {% for app in connected_apps %}
+          <li class="row">
+            <span class="tile" aria-hidden="true">
+              {{ crate::shared::views::initial(app.name.as_str()) }}
+            </span>
+            <div class="row-text">
+              <span class="row-title">{{ app.name }}</span>
+              <span class="row-sub">
+                Connected {{ app.connected_at.format("%b %-d, %Y") }}
+              </span>
+              <ul class="chips" aria-label="What {{ app.name }} can do">
+                {% for permission in app.permissions %}
+                  <li>{{ permission }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </section>
+
+  <section class="card" id="sessions" aria-labelledby="sessions-heading">
+    <div class="card-head">
+      <div>
+        <h2 id="sessions-heading">Active sessions</h2>
+        <p class="card-desc">
+          Browsers signed in to your Sharpnr account. Each sign-in lasts
+          {{ crate::authentication::services::session::SESSION_TTL.num_days() }}
+          days; signing out ends it at once.
+        </p>
+      </div>
+    </div>
+    <ul class="rows">
+      {% for session in sessions %}
+        <li class="row">
+          <span class="tile tile-icon" aria-hidden="true">
+            <svg class="icon" viewBox="0 0 24 24">
+              <rect x="3" y="4.5" width="18" height="12" rx="2" />
+              <path d="M8 20h8M12 16.5V20" />
+            </svg>
+          </span>
+          <div class="row-text">
+            <span class="row-title">
+              {% if session.id == current_session.id %}
+                This browser
+                <span class="badge badge-good">Current</span>
+              {% else %}
+                Browser session
+              {% endif %}
+            </span>
+            <span class="row-sub">
+              Signed in
+              {{ session.created_at.format("%b %-d, %Y at %H:%M UTC") }} ·
+              Expires {{ session.expires_at.format("%b %-d") }}
+            </span>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
 {% endblock %}

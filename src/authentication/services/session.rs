@@ -70,6 +70,11 @@ pub async fn find_active(
     Ok(Some((session, user)))
 }
 
+/// The user's signed-in browsers (active sessions), newest first.
+pub async fn list_active(db: &DatabaseConnection, user_id: Uuid) -> Result<Vec<Session>, AppError> {
+    Ok(sessions::list_active_by_user(db, user_id, Utc::now()).await?)
+}
+
 /// Ends a session. Revoking an unknown or already revoked token is a no-op.
 pub async fn revoke(db: &DatabaseConnection, token: &str) -> Result<(), AppError> {
     sessions::revoke_by_hash(db, &hash_token(token), Utc::now()).await?;

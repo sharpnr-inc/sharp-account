@@ -1,0 +1,285 @@
+/*
+  Dashboard frame (layouts/dashboard.html, body class `.dash`): a sidebar and
+  a wide content column for signed-in pages. Tokens, buttons and the avatar
+  come from base.css; the page's own pieces (cards, stat tiles) are in its
+  page stylesheet.
+
+  Below 900px the sidebar becomes a top bar: the mark and the sign-out
+  button on one row, the navigation as a scrolling row of tabs under it.
+*/
+
+.dash {
+  --sidebar-w: 260px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 900px) {
+  .dash {
+    grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Hidden until focused, so keyboard users can jump past the sidebar. */
+.skip-link {
+  position: absolute;
+  top: -4rem;
+  left: 1rem;
+  z-index: 10;
+  padding: 0.6rem 1rem;
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+/* ---------- Sidebar (a top bar on small screens) ---------- */
+
+.sidebar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "brand foot"
+    "nav nav";
+  align-items: center;
+  gap: 14px 16px;
+  padding: 14px 16px 0;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+}
+
+.sidebar .brand {
+  grid-area: brand;
+  justify-self: start;
+  margin: 0;
+}
+
+.sidebar .brand svg {
+  width: 30px;
+  height: 30px;
+}
+
+.sidebar .brand .wordmark {
+  font-size: 1.2rem;
+}
+
+.nav {
+  grid-area: nav;
+  display: flex;
+  gap: 4px;
+  margin: 0 -16px;
+  padding: 0 16px 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.nav ul {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Section labels only fit in the vertical sidebar. */
+.nav-heading {
+  display: none;
+}
+
+.nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 550;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.nav a:hover {
+  background: var(--subtle);
+  color: var(--text);
+}
+
+.nav a[aria-current="page"] {
+  background: var(--subtle);
+  color: var(--text);
+  font-weight: 650;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+/* The current page's icon carries the brand accent. */
+.nav a[aria-current="page"] .icon {
+  color: var(--red);
+}
+
+.sidebar-foot {
+  grid-area: foot;
+}
+
+/* The user's name and email need the sidebar's height. */
+.me {
+  display: none;
+}
+
+.signout button {
+  min-height: 38px;
+  margin: 0;
+  padding: 0.4rem 0.85rem;
+  font-size: 0.875rem;
+}
+
+@media (min-width: 900px) {
+  .sidebar {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 32px;
+    height: 100vh;
+    height: 100dvh;
+    padding: 28px 16px 20px;
+    overflow-y: auto;
+    border-bottom: 0;
+    border-right: 1px solid var(--line);
+  }
+
+  .sidebar .brand {
+    align-self: flex-start;
+    padding: 0 10px;
+  }
+
+  .nav {
+    flex-direction: column;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .nav ul {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .nav-heading {
+    display: block;
+    margin: 0 0 6px;
+    padding: 0 12px;
+    color: var(--muted);
+    font-size: 0.6875rem;
+    font-weight: 650;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .nav ul + .nav-heading {
+    margin-top: 22px;
+  }
+
+  .sidebar-foot {
+    display: grid;
+    gap: 12px;
+    margin-top: auto;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+  }
+
+  .me {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 0 4px;
+  }
+
+  .me-text {
+    display: grid;
+    min-width: 0;
+  }
+
+  .me-name,
+  .me-email {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .me-name {
+    font-size: 0.9rem;
+    font-weight: 650;
+  }
+
+  .me-email {
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+
+  .signout button {
+    width: 100%;
+  }
+}
+
+/* ---------- Content column ---------- */
+
+.workspace {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 24px 16px 28px;
+}
+
+/* A soft red glow at the top, like the other pages' backdrop. */
+.workspace::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 22rem;
+  pointer-events: none;
+  background: radial-gradient(55% 100% at 50% 0%, var(--glow), transparent 75%);
+}
+
+.workspace > main {
+  flex: 1;
+  width: 100%;
+  max-width: 1040px;
+  animation: rise 500ms var(--ease) both;
+}
+
+.workspace > footer {
+  margin-top: 40px;
+}
+
+@media (min-width: 900px) {
+  .workspace {
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 40px 40px 28px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .workspace {
+    padding: 48px 56px 32px;
+  }
+}
