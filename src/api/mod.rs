@@ -3,9 +3,11 @@
 //! * [`router`]: mounts the feature routes and applies middleware
 //! * [`health`]: `GET /health` for monitoring and container health checks
 //! * [`favicon`]: `GET /favicon.svg`, the brand mark for browser tabs
+//! * [`fonts`]: `GET /fonts/{file}`, Archivo for headings and the wordmark
 //! * [`stylesheets`]: `GET /css/{file}`, the CSS for our HTML pages
 
 pub mod favicon;
+pub mod fonts;
 pub mod health;
 pub mod router;
 pub mod stylesheets;

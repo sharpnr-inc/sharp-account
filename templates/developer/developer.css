@@ -1,265 +1,125 @@
-/* Developer portal pages (apps.html, new.html, app.html in this folder).
-   Tokens, form fields, buttons and alerts come from layouts/base.css. */
+/* Developer portal pages (apps.html, new.html, app.html in this folder), in
+   the dashboard frame. The page heading, cards, rows, tiles, badges, notices
+   and empty states come from layouts/dashboard.css; tokens, form fields,
+   buttons and alerts from layouts/base.css. This file adds what only the
+   portal has: app rows with their client ID, credentials, the app form and
+   the delete card. */
 
-/* The portal shows URLs and IDs, so its card is wider than the sign-in card. */
-main {
-  max-width: 680px;
-}
+/* ---------- App list ---------- */
 
-h2 {
-  font-family: var(--heading);
-  font-weight: 750;
-  font-size: 1.05rem;
-  letter-spacing: -0.015em;
-  margin: 0 0 0.75rem;
-}
-
-code {
-  font-family:
-    ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
-  font-size: 0.85em;
-}
-
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  margin-bottom: 1.25rem;
+.row-code {
+  overflow: hidden;
   color: var(--muted);
-  font-size: 0.875rem;
-  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.back:hover {
-  color: var(--text);
+.row-meta {
+  display: grid;
+  justify-items: end;
+  gap: 0.2rem;
+  flex: none;
 }
 
-.eyebrow {
-  margin: 0 0 0.35rem;
+.row-meta .badge {
+  margin: 0;
+}
+
+.row-date {
   color: var(--muted);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.8rem;
+  white-space: nowrap;
 }
 
-/* ---------- Page heading ---------- */
-
-.page-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
+@media (max-width: 560px) {
+  .row-meta {
+    display: none;
+  }
 }
 
-.page-head .lead {
-  margin-bottom: 1.5rem;
+/* The empty list is the whole page, so it gets more room. */
+.empty-roomy {
+  padding: 2.5rem 1rem 2rem;
 }
 
-.page-head .button {
-  margin-top: 0.25rem;
+h2.empty-title {
+  font-family: inherit;
+  font-size: 1rem;
+  letter-spacing: 0;
 }
+
+.empty-roomy .button {
+  min-height: 44px;
+  font-size: 0.95rem;
+}
+
+/* ---------- App heading ---------- */
 
 .app-head {
   display: flex;
   align-items: center;
   gap: 1rem;
-  margin-bottom: 1.5rem;
+  min-width: 0;
+}
+
+.app-head > div {
+  min-width: 0;
 }
 
 .app-head h1 {
   margin-bottom: 0.15rem;
+  font-size: 1.75rem;
 }
 
-.app-head .muted {
+.app-head .lead {
   margin: 0;
+  font-size: 0.925rem;
 }
 
-.app-tile {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: 12px;
-  background: linear-gradient(145deg, #3d3936, var(--ink));
-  color: #ffffff;
-  font-family: var(--heading);
-  font-weight: 800;
-  font-size: 1.15rem;
-  line-height: 1;
-}
-
-.app-tile-lg {
+.tile-lg {
   width: 3.5rem;
   height: 3.5rem;
-  border-radius: 16px;
+  border-radius: 14px;
   font-size: 1.5rem;
 }
 
-/* ---------- Messages ---------- */
-
-.notice {
-  display: flex;
-  gap: 0.65rem;
-  align-items: flex-start;
-  margin: 0 0 1.5rem;
-  padding: 0.8rem 0.95rem;
-  background: var(--success-bg);
-  color: var(--success);
-  border-radius: var(--radius);
-  font-size: 0.9rem;
-  font-weight: 500;
-}
-
-.notice .icon {
-  margin-top: 0.15rem;
-  stroke-width: 2.5;
-}
-
-.alert {
-  margin-top: 0;
-}
-
-/* ---------- App list ---------- */
-
-.app-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  overflow: hidden;
-}
-
-.app-list li + li {
-  border-top: 1px solid var(--line);
-}
-
-.app-list a {
-  display: flex;
-  align-items: center;
-  gap: 0.9rem;
-  padding: 0.9rem 1rem;
-  color: var(--text);
-  text-decoration: none;
-  font-weight: 400;
-  transition: background-color 120ms ease;
-}
-
-.app-list a:hover {
-  background: var(--subtle);
-}
-
-.app-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  flex: 1;
-}
-
-.app-name {
-  font-weight: 650;
-  overflow-wrap: anywhere;
-}
-
-.app-id {
-  color: var(--muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.app-meta {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.2rem;
-  font-size: 0.8rem;
-}
-
-.app-meta .muted {
-  font-size: 0.8rem;
-}
-
-.chevron {
-  color: var(--icon);
-}
-
-.tag {
-  display: inline-block;
-  padding: 0.1rem 0.55rem;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--subtle);
-  color: var(--muted);
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
 @media (max-width: 480px) {
-  .app-meta {
-    display: none;
+  .app-head h1 {
+    font-size: 1.4rem;
+  }
+
+  .tile-lg {
+    width: 2.75rem;
+    height: 2.75rem;
+    font-size: 1.2rem;
   }
 }
 
-.empty {
-  padding: 2.5rem 1rem;
-  border: 1px dashed var(--field-line);
-  border-radius: var(--radius);
-  text-align: center;
-}
-
-.empty-mark {
-  display: inline-grid;
-  place-items: center;
-  width: 3rem;
-  height: 3rem;
-  margin-bottom: 0.75rem;
-  border-radius: 50%;
-  background: var(--subtle);
-  color: var(--muted);
-}
-
-.empty-mark .icon {
-  width: 1.4rem;
-  height: 1.4rem;
-}
-
-.empty .muted {
-  max-width: 26rem;
-  margin: 0 auto;
-}
-
-.empty .button {
-  margin-top: 1.25rem;
-}
-
-/* ---------- Sections on the app page ---------- */
-
-section {
-  padding-top: 1.75rem;
-  margin-top: 1.75rem;
-  border-top: 1px solid var(--line);
-}
+/* ---------- Credentials and endpoints ---------- */
 
 .credentials {
   margin: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
   font-size: 0.9rem;
 }
 
 .credentials > div {
   display: grid;
-  grid-template-columns: 8rem 1fr;
+  grid-template-columns: 8rem minmax(0, 1fr);
   gap: 1rem;
-  padding: 0.75rem 1rem;
+  align-items: baseline;
+  padding: 0.7rem 0;
 }
 
 .credentials > div + div {
   border-top: 1px solid var(--line);
+}
+
+.credentials > div:first-child {
+  padding-top: 0.25rem;
+}
+
+.credentials > div:last-child {
+  padding-bottom: 0;
 }
 
 .credentials dt {
@@ -271,10 +131,18 @@ section {
   min-width: 0;
 }
 
-@media (max-width: 480px) {
+.credentials code {
+  font-size: 0.825rem;
+}
+
+.credentials .unset {
+  color: var(--muted);
+}
+
+@media (max-width: 560px) {
   .credentials > div {
-    grid-template-columns: 1fr;
-    gap: 0.25rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.2rem;
   }
 }
 
@@ -284,54 +152,47 @@ section {
   user-select: all;
   -webkit-user-select: all;
   overflow-wrap: anywhere;
+  cursor: text;
 }
 
+.copyable::selection {
+  background: rgb(236 48 19 / 0.22);
+}
+
+/* A new secret is shown once, so it sits in its own field. */
 .secret {
   display: block;
-  padding: 0.6rem 0.75rem;
+  padding: 0.65rem 0.8rem;
   border: 1px solid var(--field-line);
   border-radius: var(--radius-sm);
   background: var(--subtle);
+  color: var(--text);
 }
 
 .secret-warning {
   display: flex;
-  gap: 0.4rem;
+  gap: 0.45rem;
   align-items: flex-start;
-  margin: 0.5rem 0 0;
+  margin: 0.55rem 0 0;
   color: var(--error-text);
-  font-size: 0.825rem;
-  font-weight: 500;
+  font-size: 0.85rem;
+  font-weight: 550;
 }
 
 .secret-warning .icon {
-  margin-top: 0.1rem;
+  margin-top: 0.15rem;
 }
 
-.danger h2 {
-  color: var(--error-text);
-}
+/* ---------- App form ---------- */
 
-button.danger-button {
-  background: var(--card);
-  color: var(--error-text);
-  border-color: var(--error-line);
-  box-shadow: none;
-}
-
-button.danger-button:hover {
-  background: var(--error-bg);
-  border-color: var(--error-text);
-}
-
-/* ---------- Form ---------- */
-
-.app-form .hint {
-  margin-bottom: 0;
+/* The app form holds two type cards side by side, so it is wider than the
+   profile forms. */
+.app-form {
+  max-width: 40rem;
 }
 
 .app-form > label,
-fieldset {
+.app-form fieldset {
   margin-top: 1.5rem;
 }
 
@@ -339,42 +200,15 @@ fieldset {
   margin-top: 0;
 }
 
-textarea {
-  display: block;
-  width: 100%;
-  min-height: 5.5rem;
-  padding: 0.7rem 0.9rem;
-  font:
-    0.9rem/1.6 ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    Consolas,
-    monospace;
-  color: var(--text);
-  background: var(--field);
-  border: 1px solid var(--field-line);
-  border-radius: var(--radius);
-  box-shadow: 0 1px 2px rgb(32 30 29 / 0.04);
-  resize: vertical;
-  transition:
-    border-color 150ms ease,
-    box-shadow 150ms ease;
-}
-
-textarea:hover {
-  border-color: var(--field-hover);
-}
-
-textarea:focus {
-  outline: none;
-  border-color: var(--text);
-  box-shadow: 0 0 0 4px var(--ring);
+.app-form > button {
+  margin-top: 1.75rem;
 }
 
 fieldset {
   margin-inline: 0;
   padding: 0;
   border: 0;
+  min-width: 0;
 }
 
 legend {
@@ -390,19 +224,24 @@ input[type="checkbox"] {
   width: 1.05rem;
   height: 1.05rem;
   margin: 0.2rem 0 0;
-  accent-color: var(--primary);
+}
+
+input[type="radio"]:focus-visible,
+input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
 }
 
 /* The two application types, as selectable cards. */
 .choices {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem;
 }
 
-@media (max-width: 560px) {
+@media (max-width: 640px) {
   .choices {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -434,9 +273,13 @@ label.choice:has(input:focus-visible) {
   box-shadow: 0 0 0 4px var(--ring);
 }
 
+/* The card shows focus, so the radio inside it does not need its own. */
+label.choice input:focus-visible {
+  outline: none;
+}
+
 .choice-text {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: 0.15rem;
 }
 
@@ -452,9 +295,9 @@ label.choice:has(input:focus-visible) {
 }
 
 .scope-list {
-  list-style: none;
   margin: 0;
   padding: 0;
+  list-style: none;
   border: 1px solid var(--line);
   border-radius: var(--radius);
 }
@@ -476,16 +319,39 @@ label.check {
   cursor: pointer;
 }
 
+.scope-list code {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
 .scope-desc {
   display: block;
   color: var(--muted);
   font-size: 0.825rem;
 }
 
-.danger label.check {
-  margin-top: 0.5rem;
+/* ---------- Delete ---------- */
+
+.danger {
+  border-color: var(--error-line);
 }
 
-.danger button {
-  margin-top: 1rem;
+.danger h2 {
+  color: var(--error-text);
+}
+
+.danger label.check {
+  margin-top: 0.25rem;
+}
+
+button.danger-button {
+  background: var(--card);
+  color: var(--error-text);
+  border-color: var(--error-line);
+  box-shadow: none;
+}
+
+button.danger-button:hover {
+  background: var(--error-bg);
+  border-color: var(--error-text);
 }

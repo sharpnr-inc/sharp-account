@@ -1,44 +1,6 @@
-/* Profile page (profile.html). Cards, badges, tiles and notices are in
-   layouts/dashboard.css; fields, buttons and alerts in layouts/base.css. */
-
-/* ---------- Page heading ---------- */
-
-.page-head {
-  margin-bottom: 0.25rem;
-}
-
-.page-head h1 {
-  margin-bottom: 0.15rem;
-  font-size: 1.75rem;
-}
-
-.page-head .lead {
-  margin: 0;
-}
-
-@media (max-width: 480px) {
-  .page-head h1 {
-    font-size: 1.4rem;
-  }
-}
-
-/* ---------- Forms inside cards ---------- */
-
-/* Fields stay a comfortable reading width on a wide card. */
-.card-form {
-  max-width: 30rem;
-}
-
-.card .alert {
-  margin: 0 0 1rem;
-}
-
-.card button {
-  min-height: 42px;
-  margin-top: 1rem;
-  padding: 0.5rem 1.1rem;
-  font-size: 0.925rem;
-}
+/* Profile page (profile.html). Cards, the page heading, forms in cards,
+   badges, tiles and notices are in layouts/dashboard.css; fields, buttons
+   and alerts in layouts/base.css. */
 
 /* ---------- An address with its state ---------- */
 

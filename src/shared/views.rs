@@ -22,8 +22,9 @@
 //!
 //! These pages are deliberately plain: no JavaScript and nothing loaded from
 //! another origin. Styles are the `.css` files next to each template, served by
-//! [`crate::api::stylesheets`], which is what lets the Content-Security-Policy
-//! stay at `default-src 'none'; style-src 'self'` (see
+//! [`crate::api::stylesheets`], and the heading font is served by
+//! [`crate::api::fonts`], which is what lets the Content-Security-Policy stay
+//! at `default-src 'none'` plus `style-src 'self'` and `font-src 'self'` (see
 //! [`crate::middlewares::security_headers`]).
 //! They are the most security-sensitive screens in the product, so the less that runs on them,
 //! the better.

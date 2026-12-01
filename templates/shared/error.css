@@ -9,7 +9,7 @@
   text-wrap: pretty;
 }
 
-/* The warning icon on a soft red disc with a faint halo. */
+/* The warning icon on a soft red disc. */
 .error-mark {
   display: grid;
   place-items: center;
@@ -19,7 +19,6 @@
   border-radius: 50%;
   background: var(--error-bg);
   color: var(--error-text);
-  box-shadow: 0 0 0 8px rgb(236 48 19 / 0.06);
 }
 
 .error-mark .icon {

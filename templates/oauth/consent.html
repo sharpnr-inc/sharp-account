@@ -15,7 +15,7 @@ just because we rendered them. #}
   logo yet, so it is shown by its initial. #}
   <div class="connection" aria-hidden="true">
     <span class="tile app-tile">
-      {{ client_name.chars().next().unwrap_or('?').to_uppercase() }}
+      {{ crate::shared::views::initial(client_name) }}
     </span>
     <span class="link">
       <svg class="icon" viewBox="0 0 24 24">
@@ -30,13 +30,16 @@ just because we rendered them. #}
       </svg>
     </span>
   </div>
-  <p class="eyebrow">Authorization request</p>
   <h1>
     <strong>{{ client_name }}</strong> wants to access your Sharpnr account
   </h1>
   <div class="account">
-    <span class="avatar">
-      {{ user.email.chars().next().unwrap_or('?').to_uppercase() }}
+    <span class="avatar" aria-hidden="true">
+      {% if let Some(name) = user.display_name %}
+        {{ crate::shared::views::initial(name.as_str()) }}
+      {% else %}
+        {{ crate::shared::views::initial(user.email.as_str()) }}
+      {% endif %}
     </span>
     <span class="account-text">
       <span class="account-label">Signed in as</span>

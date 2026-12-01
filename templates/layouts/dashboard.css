@@ -1,9 +1,9 @@
 /*
   Dashboard frame (layouts/dashboard.html, body class `.dash`): a sidebar and
   a wide content column for signed-in pages, and the pieces every dashboard
-  page uses: cards, badges, icon tiles and notices. Tokens, buttons, form
-  fields and the avatar come from base.css; a page's own pieces (stat tiles,
-  forms) are in its page stylesheet.
+  page uses: the page heading, cards, forms in cards, badges, icon tiles,
+  notices, row lists and empty states. Tokens, buttons, form fields and the
+  avatar come from base.css; a page's own pieces are in its page stylesheet.
 
   Below 900px the sidebar becomes a top bar: the mark and the sign-out
   button on one row, the navigation as a scrolling row of tabs under it.
@@ -81,6 +81,9 @@
   padding: 0 16px 10px;
   overflow-x: auto;
   scrollbar-width: none;
+  /* The tabs scroll sideways; fading the right edge shows there is more. */
+  -webkit-mask-image: linear-gradient(to left, transparent, #000 2.5rem);
+  mask-image: linear-gradient(to left, transparent, #000 2.5rem);
 }
 
 .nav ul {
@@ -172,6 +175,8 @@
     margin: 0;
     padding: 0;
     overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
   }
 
   .nav ul {
@@ -260,11 +265,12 @@
   background: radial-gradient(55% 100% at 50% 0%, var(--glow), transparent 75%);
 }
 
+/* No entrance animation here: people move between these pages often, and
+   content that slides in on every visit only slows them down. */
 .workspace > main {
   flex: 1;
   width: 100%;
   max-width: 1040px;
-  animation: rise 500ms var(--ease) both;
 }
 
 .workspace > footer {
@@ -299,7 +305,8 @@ h2 {
   font-family: var(--heading);
   font-weight: 750;
   font-size: 1.05rem;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.01em;
+  word-spacing: 0.08em;
 }
 
 code {
@@ -418,4 +425,218 @@ code {
   height: 1.15rem;
   margin-top: 0.1rem;
   stroke-width: 2.5;
+}
+
+/* ---------- Page heading ---------- */
+
+.page-head {
+  margin-bottom: 0.25rem;
+}
+
+.page-head h1 {
+  margin-bottom: 0.15rem;
+  font-size: 1.75rem;
+}
+
+.page-head .lead {
+  margin: 0;
+}
+
+/* A heading with the page's main action beside it. */
+.page-head-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.page-head-action > .button {
+  margin: 0;
+}
+
+/* "← Developer apps": the way back to the page this one belongs to. */
+.crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  justify-self: start;
+  margin-bottom: -0.25rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+}
+
+.crumb:hover {
+  color: var(--text);
+}
+
+.crumb .icon {
+  transition: transform 200ms var(--ease);
+}
+
+.crumb:hover .icon {
+  transform: translateX(-3px);
+}
+
+@media (max-width: 480px) {
+  .page-head h1 {
+    font-size: 1.4rem;
+  }
+}
+
+/* ---------- Forms inside cards ---------- */
+
+/* Fields stay a comfortable reading width on a wide card. */
+.card-form {
+  max-width: 30rem;
+}
+
+.card .alert {
+  margin: 0 0 1rem;
+}
+
+.card button {
+  min-height: 42px;
+  margin-top: 1rem;
+  padding: 0.5rem 1.1rem;
+  font-size: 0.925rem;
+}
+
+/* A form that is only a button ("Rotate secret") sits under the card's
+   description instead of a field. */
+.card-head + form > input[type="hidden"] + button {
+  margin-top: 0.25rem;
+}
+
+/* ---------- Lists of apps and sessions ---------- */
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  padding: 0.8rem 0;
+}
+
+.rows > li:first-child > .row,
+.rows > .row:first-child {
+  padding-top: 0.25rem;
+}
+
+.rows > li:last-child > .row,
+.rows > .row:last-child {
+  padding-bottom: 0;
+}
+
+/* A row that opens another page. It bleeds into the card's padding so its
+   hover background lines up with the content. */
+.row-link {
+  align-items: center;
+  margin: 0 -10px;
+  padding: 0.7rem 10px;
+  border-radius: var(--radius-sm);
+  color: inherit;
+  font-weight: inherit;
+  text-decoration: none;
+  transition: background-color 150ms ease;
+}
+
+.rows > li:first-child > .row-link {
+  padding-top: 0.7rem;
+}
+
+.rows > li:last-child > .row-link {
+  padding-bottom: 0.7rem;
+}
+
+.row-link:hover {
+  background: var(--subtle);
+}
+
+.row-text {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+}
+
+.row-title .badge {
+  margin-left: 0;
+}
+
+.row-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.row-sub {
+  color: var(--muted);
+  font-size: 0.825rem;
+}
+
+.row-link .chevron {
+  color: var(--icon);
+  transition:
+    color 150ms ease,
+    transform 200ms var(--ease);
+}
+
+.row-link:hover .chevron {
+  color: var(--text);
+  transform: translateX(3px);
+}
+
+/* ---------- Empty states ---------- */
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  padding: 1rem 0.5rem 0.5rem;
+  text-align: center;
+}
+
+.empty-mark {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-bottom: 0.4rem;
+  border: 1px dashed var(--field-line);
+  border-radius: 12px;
+  color: var(--muted);
+}
+
+.empty-title {
+  margin: 0;
+  font-weight: 650;
+}
+
+.empty-text {
+  max-width: 36ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.empty .button {
+  min-height: 40px;
+  margin-top: 0.85rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.9rem;
 }

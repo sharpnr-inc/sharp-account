@@ -1,24 +1,21 @@
-{# Developer portal: the signed-in user's applications. #}
-{% extends "layouts/base.html" %}
-{% block title %}Your applications{% endblock %}
-{% block styles %}
+{# Developer portal: the signed-in user's applications
+(`GET /developer/apps`), in layouts/dashboard.html like the account pages.
+Styled by developer/developer.css; the rows and the empty state are the
+dashboard's own (layouts/dashboard.css). #}
+{% extends "layouts/dashboard.html" %}
+{% block title %}Developer apps{% endblock %}
+{% block dashboard_styles %}
   <link
     rel="stylesheet"
     href="{{ crate::api::stylesheets::href("developer.css") }}"
   />
 {% endblock %}
+{% block nav_developer %}aria-current="page"{% endblock %}
 
 {% block content %}
-  <a class="back" href="/account">
-    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M19 12H5M11 18l-6-6 6-6" />
-    </svg>
-    Your account
-  </a>
-  <div class="page-head">
+  <header class="page-head page-head-action">
     <div>
-      <p class="eyebrow">Developer</p>
-      <h1>Your applications</h1>
+      <h1>Developer apps</h1>
       <p class="lead">Apps that let people sign in with Sharpnr.</p>
     </div>
     {% if !apps.is_empty() %}
@@ -29,7 +26,7 @@
         New app
       </a>
     {% endif %}
-  </div>
+  </header>
 
   {% if let Some(message) = notice %}
     <div class="notice" role="status">
@@ -41,55 +38,58 @@
   {% endif %}
 
   {% if apps.is_empty() %}
-    <div class="empty">
-      <span class="empty-mark" aria-hidden="true">
-        <svg class="icon" viewBox="0 0 24 24">
-          <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
-          <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
-          <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
-          <path d="M17 14v6M14 17h6" />
-        </svg>
-      </span>
-      <h2>No applications yet</h2>
-      <p class="muted">
-        Register an app to get a client ID and add “Sign in with Sharpnr” to
-        your website or mobile app.
-      </p>
-      <a class="button" href="/developer/apps/new">
-        Register your first app
-        <svg class="icon arrow" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M5 12h14M13 6l6 6-6 6" />
-        </svg>
-      </a>
-    </div>
+    <section class="card">
+      <div class="empty empty-roomy">
+        <span class="empty-mark" aria-hidden="true">
+          <svg class="icon" viewBox="0 0 24 24">
+            <path d="m8 7-5 5 5 5M16 7l5 5-5 5" />
+          </svg>
+        </span>
+        <h2 class="empty-title">No apps yet</h2>
+        <p class="empty-text">
+          Register an app to get a client ID and add “Sign in with Sharpnr” to
+          your website or mobile app.
+        </p>
+        <a class="button" href="/developer/apps/new">
+          Register your first app
+          <svg class="icon arrow" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
+        </a>
+      </div>
+    </section>
   {% else %}
-    <ul class="app-list">
-      {% for app in apps %}
-        <li>
-          <a href="/developer/apps/{{ app.client_id }}">
-            <span class="app-tile" aria-hidden="true">
-              {{ app.name.chars().next().unwrap_or('?').to_uppercase() }}
-            </span>
-            <span class="app-text">
-              <span class="app-name">{{ app.name }}</span>
-              <code class="app-id">{{ app.client_id }}</code>
-            </span>
-            <span class="app-meta">
-              {% if app.is_confidential() %}
-                <span class="tag">Confidential</span>
-              {% else %}
-                <span class="tag">Public</span>
-              {% endif %}
-              <span class="muted">
-                {{ app.created_at.format("%b %-d, %Y") }}
+    <section class="card" aria-label="Your apps">
+      <ul class="rows">
+        {% for app in apps %}
+          <li>
+            <a class="row row-link" href="/developer/apps/{{ app.client_id }}">
+              <span class="tile" aria-hidden="true">
+                {{ crate::shared::views::initial(app.name.as_str()) }}
               </span>
-            </span>
-            <svg class="icon chevron" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="m9 6 6 6-6 6" />
-            </svg>
-          </a>
-        </li>
-      {% endfor %}
-    </ul>
+              <span class="row-text">
+                <span class="row-title">{{ app.name }}</span>
+                <code class="row-code">{{ app.client_id }}</code>
+              </span>
+              <span class="row-meta">
+                <span class="badge">
+                  {% if app.is_confidential() %}
+                    Confidential
+                  {% else %}
+                    Public
+                  {% endif %}
+                </span>
+                <span class="row-date">
+                  Created {{ app.created_at.format("%b %-d, %Y") }}
+                </span>
+              </span>
+              <svg class="icon chevron" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m9 6 6 6-6 6" />
+              </svg>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
   {% endif %}
 {% endblock %}

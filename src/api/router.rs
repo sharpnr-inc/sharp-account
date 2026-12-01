@@ -26,7 +26,7 @@ use tower_http::cors::{Any, CorsLayer};
 
 use crate::{
     AppState,
-    api::{favicon, health, stylesheets},
+    api::{favicon, fonts, health, stylesheets},
     authentication, developer,
     middlewares::security_headers,
     oauth, oidc,
@@ -37,6 +37,7 @@ pub fn router(state: AppState) -> Router {
         .route("/health", get(health::health))
         .route("/favicon.svg", get(favicon::favicon))
         .route("/css/{file}", get(stylesheets::stylesheet))
+        .route("/fonts/{file}", get(fonts::font))
         .merge(authentication::routes::web_routes())
         .merge(oauth::routes::web_routes())
         .merge(developer::routes::web_routes());

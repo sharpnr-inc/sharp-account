@@ -7,9 +7,9 @@
   and adds the pieces the card pages do not have (brand panel, divider).
 
   The brand panel is ink in both colour schemes, like shadcn's dark cover
-  panel. Its glow and grid are CSS gradients and the large Shards mark is
-  inline SVG, because the CSP allows no images other than our own and no
-  scripts (the old site's WebGL aurora is not an option here).
+  panel. Its glow is a CSS gradient and the large Shards mark is inline SVG,
+  because the CSP allows no images other than our own and no scripts (the
+  old site's WebGL aurora is not an option here).
 */
 
 .split {
@@ -81,30 +81,6 @@
   animation: drift 18s ease-in-out infinite alternate;
 }
 
-/* Fine grid, fading out towards the copy so it never sits behind text. */
-.showcase::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    linear-gradient(to right, var(--showcase-line) 1px, transparent 1px) 0 0 /
-      48px 48px,
-    linear-gradient(to bottom, var(--showcase-line) 1px, transparent 1px) 0 0 /
-      48px 48px;
-  -webkit-mask-image: radial-gradient(
-    ellipse 70% 60% at 80% 60%,
-    #000 10%,
-    transparent 75%
-  );
-  mask-image: radial-gradient(
-    ellipse 70% 60% at 80% 60%,
-    #000 10%,
-    transparent 75%
-  );
-}
-
 /* The Shards mark, blown up so the blades fan out from the bottom-left corner
    and run off the top and right edges. The mark's pivot sits at 12.5% / 87.5%
    of its box, so translating by -14% / 14% puts it just past the corner. */
@@ -133,26 +109,6 @@
   max-width: 30rem;
 }
 
-.eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin: 0 0 1.25rem;
-  color: var(--showcase-muted);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-}
-
-.eyebrow::before {
-  content: "";
-  width: 1.5rem;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--red);
-}
-
 .pitch-title {
   margin: 0;
   max-width: 17ch;
@@ -160,7 +116,8 @@
   font-weight: 800;
   font-size: clamp(2.1rem, 2.9vw, 3rem);
   line-height: 1.08;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.03em;
+  word-spacing: 0.1em;
   text-wrap: balance;
 }
 
@@ -281,7 +238,7 @@
 
 .split h1 {
   font-size: 1.875rem;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.025em;
 }
 
 .split .lead {

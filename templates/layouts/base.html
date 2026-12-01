@@ -13,7 +13,8 @@
 
   The header and footer live in templates/partials/. Styles sit next to
   their template (layouts/base.css, <feature>/*.css) and are served from /css/
-  (see src/api/stylesheets.rs). The CSP allows stylesheets from our own origin
+  (see src/api/stylesheets.rs); the Archivo heading font from /fonts/ (see
+  src/api/fonts.rs). The CSP allows stylesheets and fonts from our own origin
   only and no scripts at all. The mark and icons are inline SVG; they use
   `currentColor` so they follow light/dark mode.
 #}
@@ -34,6 +35,15 @@
       media="(prefers-color-scheme: dark)"
     />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {# Every page shows the wordmark, so fetch its font before the CSS asks
+    for it. Fonts load in CORS mode, so the preload needs `crossorigin`. #}
+    <link
+      rel="preload"
+      href="/fonts/archivo-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link
       rel="stylesheet"
       href="{{ crate::api::stylesheets::href("base.css") }}"

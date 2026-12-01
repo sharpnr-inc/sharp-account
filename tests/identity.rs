@@ -26,6 +26,34 @@ async fn favicon_is_served_as_cacheable_svg(pool: PgPool) {
 }
 
 #[sqlx::test]
+async fn heading_font_is_served_from_our_origin(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let font = app.get("/fonts/archivo-latin.woff2").await;
+    assert_eq!(font.status, StatusCode::OK);
+    assert_eq!(font.headers["content-type"], "font/woff2");
+    assert_eq!(
+        font.headers["cache-control"],
+        "public, max-age=31536000, immutable"
+    );
+    assert!(font.body.starts_with("wOF2"));
+    // Only the listed files exist.
+    assert_eq!(
+        app.get("/fonts/missing.woff2").await.status,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        app.get("/fonts/..%2FCargo.toml").await.status,
+        StatusCode::NOT_FOUND
+    );
+
+    // The CSP lets pages load fonts from our origin, and nowhere else.
+    let page = app.get("/signin").await;
+    let csp = page.headers["content-security-policy"].to_str().unwrap();
+    assert!(csp.contains("font-src 'self'"), "{csp}");
+    assert!(page.body.contains(r#"href="/fonts/archivo-latin.woff2""#));
+}
+
+#[sqlx::test]
 async fn stylesheets_are_served_as_cacheable_css(pool: PgPool) {
     let app = TestApp::new(pool);
     let response = app.get("/css/base.css").await;

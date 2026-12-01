@@ -70,6 +70,16 @@ async fn created_app_shows_secret_once_and_works_for_sign_in(pool: PgPool) {
     // The list shows it; the app page no longer shows the secret.
     let list = browser.get("/developer/apps").await;
     assert!(list.body.contains(&client_id), "{}", list.body);
+    // The portal is part of the signed-in dashboard: its sidebar marks
+    // "Developer apps" as the current page and offers sign-out.
+    assert!(list.body.contains(r#"href="/css/dashboard.css?v="#));
+    assert!(
+        list.body
+            .contains(r#"<a href="/developer/apps" aria-current="page">"#),
+        "{}",
+        list.body
+    );
+    assert!(list.body.contains(r#"action="/logout""#));
     let page = browser.get(&format!("/developer/apps/{client_id}")).await;
     assert_eq!(page.status, StatusCode::OK);
     assert!(code_by_id(&page, "client-secret").is_none());

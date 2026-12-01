@@ -1,6 +1,10 @@
 //! The developer portal pages, rendered from `templates/developer/`:
 //! the app list, the new-app form and a single app.
 //!
+//! They sit in the signed-in dashboard (`layouts/dashboard.html`), like the
+//! account and profile pages, so each template carries the user and a CSRF
+//! token for the sidebar and its sign-out form ([`SignedIn`]).
+//!
 //! How templates, escaping and styles work is described in
 //! [`crate::shared::views`].
 
@@ -8,14 +12,25 @@ use askama::Template;
 use axum::{http::StatusCode, response::Response};
 
 use crate::{
+    authentication::services::user::User,
     developer::dtos::AppForm,
     oauth::{repo::scopes::ScopeDescription, services::client::OAuthClient},
     shared::views::render,
 };
 
+/// What the dashboard layout needs on every page: the signed-in user (shown
+/// in the sidebar) and the CSRF token its sign-out form posts.
+#[derive(Clone, Copy)]
+pub struct SignedIn<'a> {
+    pub user: &'a User,
+    pub csrf: &'a str,
+}
+
 #[derive(Template)]
 #[template(path = "developer/apps.html")]
 struct DeveloperAppsTemplate<'a> {
+    user: &'a User,
+    csrf: &'a str,
     apps: &'a [OAuthClient],
     notice: Option<&'a str>,
 }
@@ -23,6 +38,7 @@ struct DeveloperAppsTemplate<'a> {
 #[derive(Template)]
 #[template(path = "developer/new.html")]
 struct DeveloperNewAppTemplate<'a> {
+    user: &'a User,
     csrf: &'a str,
     scopes: &'a [ScopeDescription],
     form: &'a AppForm,
@@ -32,6 +48,7 @@ struct DeveloperNewAppTemplate<'a> {
 #[derive(Template)]
 #[template(path = "developer/app.html")]
 struct DeveloperAppTemplate<'a> {
+    user: &'a User,
     csrf: &'a str,
     issuer: &'a str,
     app: &'a OAuthClient,
@@ -42,13 +59,25 @@ struct DeveloperAppTemplate<'a> {
     error: Option<&'a str>,
 }
 
-pub fn developer_apps_page(apps: &[OAuthClient], notice: Option<&str>) -> Response {
-    render(StatusCode::OK, DeveloperAppsTemplate { apps, notice })
+pub fn developer_apps_page(
+    signed_in: SignedIn<'_>,
+    apps: &[OAuthClient],
+    notice: Option<&str>,
+) -> Response {
+    render(
+        StatusCode::OK,
+        DeveloperAppsTemplate {
+            user: signed_in.user,
+            csrf: signed_in.csrf,
+            apps,
+            notice,
+        },
+    )
 }
 
 pub fn developer_new_app_page(
     status: StatusCode,
-    csrf: &str,
+    signed_in: SignedIn<'_>,
     scopes: &[ScopeDescription],
     form: &AppForm,
     error: Option<&str>,
@@ -56,7 +85,8 @@ pub fn developer_new_app_page(
     render(
         status,
         DeveloperNewAppTemplate {
-            csrf,
+            user: signed_in.user,
+            csrf: signed_in.csrf,
             scopes,
             form,
             error,
@@ -76,7 +106,7 @@ pub struct DeveloperAppMessages<'a> {
 
 pub fn developer_app_page(
     status: StatusCode,
-    csrf: &str,
+    signed_in: SignedIn<'_>,
     issuer: &str,
     app: &OAuthClient,
     scopes: &[ScopeDescription],
@@ -86,7 +116,8 @@ pub fn developer_app_page(
     render(
         status,
         DeveloperAppTemplate {
-            csrf,
+            user: signed_in.user,
+            csrf: signed_in.csrf,
             issuer,
             app,
             scopes,

@@ -18,7 +18,7 @@ use crate::{
     developer::{
         dtos::{AppForm, NoticeQuery},
         services::apps::{self, AppFormError},
-        views::{self, DeveloperAppMessages},
+        views::{self, DeveloperAppMessages, SignedIn},
     },
     middlewares::{
         auth::SignedInUser,
@@ -34,6 +34,7 @@ use crate::{
 /// `GET /developer/apps`
 pub async fn list(
     State(state): State<AppState>,
+    headers: HeaderMap,
     SignedInUser(user): SignedInUser,
     Query(query): Query<NoticeQuery>,
 ) -> Response {
@@ -47,21 +48,27 @@ pub async fn list(
         Some("deleted") => Some("Application deleted. Its tokens no longer work."),
         _ => None,
     };
-    views::developer_apps_page(&apps, notice)
+    let csrf = csrf::issue(&headers, state.config.secure_cookies());
+    let signed_in = SignedIn {
+        user: &user,
+        csrf: &csrf.value,
+    };
+    let page = views::developer_apps_page(signed_in, &apps, notice);
+    with_csrf_cookie(page, csrf)
 }
 
 /// `GET /developer/apps/new`
 pub async fn new_page(
     State(state): State<AppState>,
     headers: HeaderMap,
-    _user: SignedInUser,
+    SignedInUser(user): SignedInUser,
 ) -> Response {
     let form = AppForm {
         scopes: vec!["openid".into()],
         client_type: "confidential".into(),
         ..AppForm::default()
     };
-    new_app_form(&state, &headers, StatusCode::OK, &form, None).await
+    new_app_form(&state, &headers, &user, StatusCode::OK, &form, None).await
 }
 
 /// `POST /developer/apps`
@@ -90,6 +97,7 @@ pub async fn create(
             app_page(
                 &state,
                 &headers,
+                &user,
                 StatusCode::CREATED,
                 &registered.client,
                 &form,
@@ -107,6 +115,7 @@ pub async fn create(
             new_app_form(
                 &state,
                 &headers,
+                &user,
                 StatusCode::UNPROCESSABLE_ENTITY,
                 &form,
                 Some(&message),
@@ -137,7 +146,16 @@ pub async fn show(
         notice,
         ..DeveloperAppMessages::default()
     };
-    app_page(&state, &headers, StatusCode::OK, &app, &form, messages).await
+    app_page(
+        &state,
+        &headers,
+        &user,
+        StatusCode::OK,
+        &app,
+        &form,
+        messages,
+    )
+    .await
 }
 
 /// `POST /developer/apps/{client_id}`: save name, redirect URLs and scopes.
@@ -169,6 +187,7 @@ pub async fn update(
             app_page(
                 &state,
                 &headers,
+                &user,
                 StatusCode::UNPROCESSABLE_ENTITY,
                 &app,
                 &form,
@@ -204,7 +223,16 @@ pub async fn rotate_secret(
                 error: None,
             };
             let form = AppForm::from_client(&app);
-            app_page(&state, &headers, StatusCode::OK, &app, &form, messages).await
+            app_page(
+                &state,
+                &headers,
+                &user,
+                StatusCode::OK,
+                &app,
+                &form,
+                messages,
+            )
+            .await
         }
         // A public app has no secret; nothing to do.
         Ok(None) => redirect(&format!("/developer/apps/{}", app.client_id)),
@@ -240,6 +268,7 @@ pub async fn delete(
         return app_page(
             &state,
             &headers,
+            &user,
             StatusCode::UNPROCESSABLE_ENTITY,
             &app,
             &form,
@@ -274,6 +303,7 @@ async fn owned_app(
 async fn new_app_form(
     state: &AppState,
     headers: &HeaderMap,
+    user: &User,
     status: StatusCode,
     form: &AppForm,
     error: Option<&str>,
@@ -283,13 +313,18 @@ async fn new_app_form(
         Err(err) => return internal_error(err),
     };
     let csrf = csrf::issue(headers, state.config.secure_cookies());
-    let page = views::developer_new_app_page(status, &csrf.value, &scopes, form, error);
+    let signed_in = SignedIn {
+        user,
+        csrf: &csrf.value,
+    };
+    let page = views::developer_new_app_page(status, signed_in, &scopes, form, error);
     with_csrf_cookie(page, csrf)
 }
 
 async fn app_page(
     state: &AppState,
     headers: &HeaderMap,
+    user: &User,
     status: StatusCode,
     app: &OAuthClient,
     form: &AppForm,
@@ -300,9 +335,13 @@ async fn app_page(
         Err(err) => return internal_error(err),
     };
     let csrf = csrf::issue(headers, state.config.secure_cookies());
+    let signed_in = SignedIn {
+        user,
+        csrf: &csrf.value,
+    };
     let page = views::developer_app_page(
         status,
-        &csrf.value,
+        signed_in,
         &state.config.issuer,
         app,
         &scopes,

@@ -6,12 +6,41 @@
   used for small text (it fails WCAG contrast on white) or for the "Allow"
   button (red reads as danger on a consent screen).
 
-  The CSP only allows stylesheets from our own origin, loads no fonts and
-  blocks `data:` images, so everything decorative here (the background glow,
-  the grid, the card's top edge) is drawn with CSS gradients, and icons are
-  inline SVG in the templates. Headings use Archivo when it is installed and
-  fall back to the system font.
+  The CSP only allows stylesheets and fonts from our own origin and blocks
+  `data:` images, so the one decorative layer here (the soft red glow behind
+  the card) is a CSS gradient, and icons are inline SVG in the templates.
+  Headings and the wordmark are Archivo, served from /fonts/ (see
+  src/api/fonts.rs); body text is the system sans.
 */
+
+/* ---------- Fonts ----------
+
+   Archivo is a variable font: each subset file covers weights 700 to 800.
+   `unicode-range` means a page with only Latin text loads one file. */
+
+@font-face {
+  font-family: Archivo;
+  font-style: normal;
+  font-weight: 700 800;
+  font-display: swap;
+  src: url("/fonts/archivo-latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: Archivo;
+  font-style: normal;
+  font-weight: 700 800;
+  font-display: swap;
+  src: url("/fonts/archivo-latin-ext.woff2") format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+    U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
 
 /* ---------- Tokens ---------- */
 
@@ -35,7 +64,6 @@
   --subtle: #f8f7f6;
   --ring: rgb(236 48 19 / 0.22);
   --glow: rgb(236 48 19 / 0.1);
-  --grid: rgb(32 30 29 / 0.05);
   --error-bg: #fdefec;
   --error-line: #f7c9bf;
   --error-text: #9e1f0b;
@@ -74,7 +102,6 @@
     --subtle: #222020;
     --ring: rgb(236 48 19 / 0.35);
     --glow: rgb(236 48 19 / 0.14);
-    --grid: rgb(255 255 255 / 0.04);
     --error-bg: #2d1612;
     --error-line: #5c2419;
     --error-text: #ffb4a6;
@@ -100,6 +127,11 @@
 html {
   -webkit-text-size-adjust: 100%;
   background: var(--bg);
+  /* Browser-drawn parts follow the palette: checkboxes and radios in ink,
+     the text caret in the brand red, quiet scrollbars. */
+  accent-color: var(--primary);
+  caret-color: var(--red);
+  scrollbar-color: var(--field-line) transparent;
 }
 
 body {
@@ -123,17 +155,13 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* Backdrop: a red glow behind the card and a fine grid that fades out. */
-:where(.frame)::before,
-:where(.frame)::after {
+/* Backdrop: a soft red glow behind the card. */
+:where(.frame)::before {
   content: "";
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-}
-
-:where(.frame)::before {
   background:
     radial-gradient(
       42rem 26rem at 50% -8rem,
@@ -143,34 +171,19 @@ body {
     radial-gradient(30rem 20rem at 85% 110%, var(--glow), transparent 70%);
 }
 
-:where(.frame)::after {
-  background:
-    linear-gradient(to right, var(--grid) 1px, transparent 1px) 0 0 / 40px
-      40px,
-    linear-gradient(to bottom, var(--grid) 1px, transparent 1px) 0 0 / 40px
-      40px;
-  -webkit-mask-image: radial-gradient(
-    ellipse 60% 55% at 50% 30%,
-    #000 30%,
-    transparent 100%
-  );
-  mask-image: radial-gradient(
-    ellipse 60% 55% at 50% 30%,
-    #000 30%,
-    transparent 100%
-  );
-}
-
 ::selection {
   background: rgb(236 48 19 / 0.2);
 }
 
+/* Archivo's word space is narrow, and the tight tracking narrows it more,
+   so headings in it get some of it back (`word-spacing`). */
 h1 {
   font-family: var(--heading);
   font-weight: 800;
   font-size: 1.625rem;
   line-height: 1.2;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
+  word-spacing: 0.08em;
   margin: 0 0 0.5rem;
   overflow-wrap: anywhere;
   text-wrap: balance;
@@ -260,7 +273,8 @@ strong {
   font-family: var(--heading);
   font-weight: 800;
   font-size: 1.35rem;
-  letter-spacing: -0.03em;
+  /* The brand's wordmark tracking (assets/brand/README.md). */
+  letter-spacing: -0.04em;
 }
 
 :where(.frame) main {
@@ -272,18 +286,6 @@ strong {
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow);
   animation: rise 500ms var(--ease) both;
-}
-
-/* A thin red edge across the top of the card, fading at both ends. */
-:where(.frame) main::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 12%;
-  right: 12%;
-  height: 2px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, transparent, var(--red), transparent);
 }
 
 @media (max-width: 480px) {
@@ -395,7 +397,8 @@ label .optional {
 
 input[type="email"],
 input[type="password"],
-input[type="text"] {
+input[type="text"],
+textarea {
   display: block;
   width: 100%;
   min-height: 48px;
@@ -415,27 +418,45 @@ input[type="text"] {
   padding-left: 2.7rem;
 }
 
-input::placeholder {
+/* Multi-line fields hold URLs and other values people paste, one per line,
+   so they use the monospace face. */
+textarea {
+  min-height: 5.5rem;
+  font:
+    0.9rem/1.6 ui-monospace,
+    SFMono-Regular,
+    "SF Mono",
+    Menlo,
+    Consolas,
+    monospace;
+  resize: vertical;
+}
+
+input::placeholder,
+textarea::placeholder {
   color: var(--icon);
   opacity: 1;
 }
 
 input[type="email"]:hover,
 input[type="password"]:hover,
-input[type="text"]:hover {
+input[type="text"]:hover,
+textarea:hover {
   border-color: var(--field-hover);
 }
 
 input[type="email"]:focus,
 input[type="password"]:focus,
-input[type="text"]:focus {
+input[type="text"]:focus,
+textarea:focus {
   outline: none;
   border-color: var(--text);
   box-shadow: 0 0 0 4px var(--ring);
 }
 
 /* `:user-invalid` waits for interaction, so an untouched form is not red. */
-input:user-invalid {
+input:user-invalid,
+textarea:user-invalid {
   border-color: var(--error-text);
 }
 
@@ -554,29 +575,12 @@ button.secondary:hover,
   border-radius: var(--radius);
   font-size: 0.9rem;
   font-weight: 500;
-  animation: shake 400ms var(--ease) both;
 }
 
 .alert .icon {
   width: 1.15rem;
   height: 1.15rem;
   margin-top: 0.1rem;
-}
-
-@keyframes shake {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  25% {
-    transform: translateX(-4px);
-  }
-  50% {
-    transform: translateX(3px);
-  }
-  75% {
-    transform: translateX(-2px);
-  }
 }
 
 /* ---------- Avatars ---------- */

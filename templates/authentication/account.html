@@ -1,8 +1,9 @@
 {# The account dashboard (`GET /account`), in layouts/dashboard.html.
 
-Only for a signed-in user: a greeting, three stat tiles, the profile, the
-user's developer apps, the apps they connected with "Sign in with Sharpnr",
-and the browsers they are signed in on. Signed-out visitors are sent to
+Only for a signed-in user: a greeting, a prompt to verify the email address
+while it is unverified, the profile, the user's developer apps, the apps they
+connected with "Sign in with Sharpnr", and the browsers they are signed in on.
+Each list's heading carries its count. Signed-out visitors are sent to
 /signin first. The data comes from authentication::services::account.
 
 The page is read-only: the one form is sign-out, in the layout. The name
@@ -42,34 +43,28 @@ Styled by authentication/account.css. #}
     </div>
   </header>
 
-  <section class="stats" aria-label="At a glance">
-    <a class="stat" href="#connected-apps">
-      <span class="stat-label">Connected apps</span>
-      <span class="stat-value">{{ connected_apps.len() }}</span>
-      <span class="stat-note">Signed in with Sharpnr</span>
-      <svg class="icon stat-icon" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1" />
-        <path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" />
-      </svg>
-    </a>
-    <a class="stat" href="#sessions">
-      <span class="stat-label">Active sessions</span>
-      <span class="stat-value">{{ sessions.len() }}</span>
-      <span class="stat-note">Browsers signed in now</span>
-      <svg class="icon stat-icon" viewBox="0 0 24 24" aria-hidden="true">
-        <rect x="3" y="4.5" width="18" height="12" rx="2" />
-        <path d="M8 20h8M12 16.5V20" />
-      </svg>
-    </a>
-    <a class="stat" href="/developer/apps">
-      <span class="stat-label">Developer apps</span>
-      <span class="stat-value">{{ developer_app_count }}</span>
-      <span class="stat-note">Registered by you</span>
-      <svg class="icon stat-icon" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="m8 7-5 5 5 5M16 7l5 5-5 5" />
-      </svg>
-    </a>
-  </section>
+  {# The one thing on this page that asks the user to act. Verifying
+  happens on the profile page, which has the button that sends the link. #}
+  {% if !user.email_verified %}
+    <div class="attention">
+      <span class="tile tile-icon" aria-hidden="true">
+        <svg class="icon" viewBox="0 0 24 24">
+          <rect x="3" y="5" width="18" height="14" rx="2" />
+          <path d="m3.5 7 8.5 6 8.5-6" />
+        </svg>
+      </span>
+      <p class="attention-text">
+        <strong>Your email address is not verified.</strong>
+        Verify it so apps can trust it.
+      </p>
+      <a class="button secondary" href="/account/profile#email">
+        Verify email
+        <svg class="icon arrow" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 12h14M13 6l6 6-6 6" />
+        </svg>
+      </a>
+    </div>
+  {% endif %}
 
   <div class="columns">
     <section class="card" id="profile" aria-labelledby="profile-heading">
@@ -137,7 +132,12 @@ Styled by authentication/account.css. #}
 
     <section class="card" id="developer" aria-labelledby="developer-heading">
       <div class="card-head">
-        <h2 id="developer-heading">Developer apps</h2>
+        <h2 id="developer-heading">
+          Developer apps
+          {% if developer_app_count > 0 %}
+            <span class="count">{{ developer_app_count }}</span>
+          {% endif %}
+        </h2>
         {% if developer_app_count > 0 %}
           <a class="card-link" href="/developer/apps">View all</a>
         {% endif %}
@@ -208,7 +208,12 @@ Styled by authentication/account.css. #}
   <section class="card" id="connected-apps" aria-labelledby="connected-heading">
     <div class="card-head">
       <div>
-        <h2 id="connected-heading">Connected apps</h2>
+        <h2 id="connected-heading">
+          Connected apps
+          {% if !connected_apps.is_empty() %}
+            <span class="count">{{ connected_apps.len() }}</span>
+          {% endif %}
+        </h2>
         <p class="card-desc">
           Apps you signed in to with your Sharpnr account, and what each one can
           do.
@@ -260,7 +265,10 @@ Styled by authentication/account.css. #}
   <section class="card" id="sessions" aria-labelledby="sessions-heading">
     <div class="card-head">
       <div>
-        <h2 id="sessions-heading">Active sessions</h2>
+        <h2 id="sessions-heading">
+          Active sessions
+          <span class="count">{{ sessions.len() }}</span>
+        </h2>
         <p class="card-desc">
           Browsers signed in to your Sharpnr account. Each sign-in lasts
           {{ crate::authentication::services::session::SESSION_TTL.num_days() }}

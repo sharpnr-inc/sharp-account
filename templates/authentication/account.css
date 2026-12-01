@@ -1,6 +1,6 @@
 /* Account dashboard (account.html). The sidebar, content column, cards,
-   badges and tiles are in layouts/dashboard.css; tokens, buttons and the
-   avatar are in layouts/base.css. */
+   badges, tiles, row lists and empty states are in layouts/dashboard.css;
+   tokens, buttons and the avatar are in layouts/base.css. */
 
 /* ---------- Greeting ---------- */
 
@@ -27,8 +27,7 @@
   font-size: 1.35rem;
   box-shadow:
     0 0 0 3px var(--bg),
-    0 0 0 5px rgb(236 48 19 / 0.4),
-    0 12px 28px -10px rgb(32 30 29 / 0.45);
+    0 10px 24px -12px rgb(32 30 29 / 0.5);
 }
 
 @media (max-width: 480px) {
@@ -43,103 +42,75 @@
   }
 }
 
-/* ---------- Stat tiles ----------
-   Label, value, note. The value uses the body sans, semibold, with the
-   font's own (proportional) figures. Each tile links to its section. */
+/* ---------- "Verify your email" prompt ----------
+   Only shown while the primary email is unverified. A full border and an
+   icon tile mark it, not colour alone. */
 
-.stats {
+.attention {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 16px;
-}
-
-.stat {
-  position: relative;
-  background: var(--card);
-  border: 1px solid var(--line);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  padding: 14px 16px;
+  border: 1px solid var(--field-line);
   border-radius: 14px;
-  box-shadow: 0 1px 2px rgb(32 30 29 / 0.04);
-  display: grid;
-  gap: 2px;
-  padding: 18px 20px;
+  background: var(--card);
+}
+
+.attention-text {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* Narrow: the button moves under the text, lined up with it. */
+@media (max-width: 640px) {
+  .attention {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .attention .button {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
+.attention-text strong {
   color: var(--text);
-  font-weight: inherit;
-  text-decoration: none;
-  transition:
-    border-color 150ms ease,
-    box-shadow 200ms ease,
-    transform 200ms var(--ease);
-}
-
-.stat:hover {
-  border-color: var(--field-hover);
-  box-shadow: 0 12px 24px -16px rgb(32 30 29 / 0.4);
-  transform: translateY(-2px);
-}
-
-.stat-label {
-  color: var(--muted);
-  font-size: 0.85rem;
-  font-weight: 550;
-}
-
-.stat-value {
-  font-size: 2.25rem;
   font-weight: 650;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
 }
 
-.stat-note {
-  color: var(--muted);
-  font-size: 0.8rem;
+.attention .button {
+  min-height: 40px;
+  margin: 0;
+  padding: 0.45rem 0.95rem;
+  font-size: 0.9rem;
 }
 
-.stat-icon {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  width: 2.1rem;
-  height: 2.1rem;
-  padding: 0.45rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+/* How many items a card lists, beside its heading. */
+.count {
+  display: inline-block;
+  min-width: 1.5rem;
+  margin-left: 0.35rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
   background: var(--subtle);
+  box-shadow: inset 0 0 0 1px var(--line);
   color: var(--muted);
-  transition: color 150ms ease;
-}
-
-.stat:hover .stat-icon {
-  color: var(--red);
-}
-
-/* Phones: the three tiles stay in one row, number first, without the icon
-   and the note. */
-@media (max-width: 600px) {
-  .stats {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .stat {
-    align-content: start;
-    padding: 12px;
-  }
-
-  .stat-value {
-    order: -1;
-    font-size: 1.6rem;
-  }
-
-  .stat-label {
-    font-size: 0.75rem;
-    line-height: 1.3;
-  }
-
-  .stat-icon,
-  .stat-note {
-    display: none;
-  }
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  font-size: 0.75rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  text-align: center;
+  vertical-align: 0.15em;
 }
 
 /* ---------- Cards ---------- */
@@ -206,96 +177,32 @@
   font-weight: 400;
 }
 
-.row-title .badge {
-  margin-left: 0;
+/* Phones: the label above its value, so a long address and its badge get
+   the whole width instead of wrapping under each other on the right. */
+@media (max-width: 480px) {
+  .details > div {
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+
+  .details dd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    text-align: left;
+  }
+
+  .details dd .badge {
+    margin-left: 0;
+  }
+
+  .greeting {
+    align-items: flex-start;
+  }
 }
 
-/* ---------- Lists of apps and sessions ---------- */
-
-.rows {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.rows > li + li {
-  border-top: 1px solid var(--line);
-}
-
-.row {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.85rem;
-  padding: 0.8rem 0;
-}
-
-.rows > li:first-child > .row,
-.rows > .row:first-child {
-  padding-top: 0.25rem;
-}
-
-.rows > li:last-child > .row,
-.rows > .row:last-child {
-  padding-bottom: 0;
-}
-
-/* A row that opens another page. It bleeds into the card's padding so its
-   hover background lines up with the content. */
-.row-link {
-  align-items: center;
-  margin: 0 -10px;
-  padding: 0.7rem 10px;
-  border-radius: var(--radius-sm);
-  color: inherit;
-  font-weight: inherit;
-  text-decoration: none;
-  transition: background-color 150ms ease;
-}
-
-.rows > li:first-child > .row-link {
-  padding-top: 0.7rem;
-}
-
-.rows > li:last-child > .row-link {
-  padding-bottom: 0.7rem;
-}
-
-.row-link:hover {
-  background: var(--subtle);
-}
-
-.row-text {
-  display: grid;
-  flex: 1;
-  gap: 1px;
-  min-width: 0;
-}
-
-.row-title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.45rem;
-  font-weight: 650;
-  overflow-wrap: anywhere;
-}
-
-.row-sub {
-  color: var(--muted);
-  font-size: 0.825rem;
-}
-
-.row-link .chevron {
-  color: var(--icon);
-  transition:
-    color 150ms ease,
-    transform 200ms var(--ease);
-}
-
-.row-link:hover .chevron {
-  color: var(--text);
-  transform: translateX(3px);
-}
+/* ---------- Connected apps ---------- */
 
 /* What a connected app may do, one pill per permission. */
 .chips {
@@ -315,44 +222,4 @@
   border-radius: var(--radius-sm);
   background: var(--subtle);
   font-size: 0.78rem;
-}
-
-/* ---------- Empty states ---------- */
-
-.empty {
-  display: grid;
-  justify-items: center;
-  gap: 0.25rem;
-  padding: 1rem 0.5rem 0.5rem;
-  text-align: center;
-}
-
-.empty-mark {
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  margin-bottom: 0.4rem;
-  border: 1px dashed var(--field-line);
-  border-radius: 12px;
-  color: var(--muted);
-}
-
-.empty-title {
-  margin: 0;
-  font-weight: 650;
-}
-
-.empty-text {
-  max-width: 36ch;
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-
-.empty .button {
-  min-height: 40px;
-  margin-top: 0.85rem;
-  padding: 0.5rem 1rem;
-  font-size: 0.9rem;
 }
