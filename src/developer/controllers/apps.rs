@@ -18,6 +18,7 @@ use crate::{
     developer::{
         dtos::{AppForm, NoticeQuery},
         services::apps::{self, AppFormError},
+        views::{self, DeveloperAppMessages},
     },
     middlewares::{
         auth::SignedInUser,
@@ -26,7 +27,7 @@ use crate::{
     oauth::{repo::scopes, services::client::OAuthClient},
     shared::{
         response::{internal_error, redirect},
-        views::{self, DeveloperAppMessages},
+        views::error_page,
     },
 };
 
@@ -261,7 +262,7 @@ async fn owned_app(
 ) -> Result<OAuthClient, Response> {
     match apps::find(&state.db, user, client_id).await {
         Ok(Some(app)) => Ok(app),
-        Ok(None) => Err(views::error_page(
+        Ok(None) => Err(error_page(
             StatusCode::NOT_FOUND,
             "Application not found",
             "It may have been deleted, or it belongs to a different Sharpnr account.",

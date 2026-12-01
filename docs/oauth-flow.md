@@ -108,7 +108,7 @@ consent for this client (`oauth::services::consent::granted_scopes`):
 
 * Everything requested was approved before (and no `prompt=consent`) → skip
   straight to step 4.
-* Otherwise → render the consent page (`shared::views::consent_page`) listing
+* Otherwise → render the consent page (`oauth::views::consent_page`) listing
   each scope's description from `oauth_scopes`. With `prompt=none` →
   `consent_required` instead.
 

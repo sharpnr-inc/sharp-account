@@ -1,6 +1,6 @@
 //! The emails Sharp-Account sends, rendered from `templates/email_templates/`.
 //!
-//! Works like [`crate::shared::views`] does for pages: each struct is the data
+//! Works like the page views (see [`crate::shared::views`]) do: each struct is the data
 //! one template may use, Askama compiles the templates during `cargo build`
 //! (a typo in a field name is a build error), and `{{ value }}` in an `.html`
 //! template is HTML-escaped automatically.

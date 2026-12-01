@@ -53,7 +53,7 @@ Tests: `wrong_password_and_unknown_email_look_identical`, `duplicate_email_is_re
 | Session fixation / stale sessions | Old session revoked on sign-in; logout revokes server-side | `pages.rs::start_session`, `logout` |
 | Open redirect via `return_to` | Local paths only; rejects `//host` and `/\host` | `pages.rs::safe_return_to` |
 | Clickjacking the consent button | `X-Frame-Options: DENY`, CSP `frame-ancestors 'none'` | `middlewares/security_headers.rs` |
-| HTML/script injection via client name, email, `state` | Askama escapes every `{{ value }}`; no manual escaping to forget | `templates/`, `shared/views.rs` |
+| HTML/script injection via client name, email, `state` | Askama escapes every `{{ value }}`; no manual escaping to forget | `templates/`, `<feature>/views.rs` |
 | Script execution on the consent screen | Pages ship no JavaScript, so CSP stays `default-src 'none'`; the only extra is `img-src 'self'` for our favicon | `middlewares/security_headers.rs` |
 | Tokens cached by proxies/browsers | `Cache-Control: no-store` default | `middlewares/security_headers.rs` |
 | Codes leaking via `Referer` | `Referrer-Policy: no-referrer` | `middlewares/security_headers.rs` |

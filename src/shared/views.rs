@@ -1,9 +1,18 @@
-//! Server-rendered HTML pages.
+//! Server-rendered HTML pages: what every page shares.
 //!
 //! The markup lives in `templates/` as ordinary `.html` files, rendered with
-//! [Askama](https://crates.io/crates/askama). Each struct below is the data
-//! one template may use; Askama compiles the templates during `cargo build`,
-//! so a typo in a field name is a build error rather than a broken page.
+//! [Askama](https://crates.io/crates/askama). Templates are grouped like the
+//! code: each feature's pages sit in `templates/<feature>/`, and the structs
+//! that feed them in that feature's `views.rs`:
+//!
+//! * [`crate::authentication::views`]: sign-up, sign-in, the account dashboard
+//! * [`crate::oauth::views`]: the consent screen
+//! * [`crate::developer::views`]: the developer portal
+//! * this module: the error page, [`render`], and helpers the layouts call
+//!
+//! Each struct is the data one template may use; Askama compiles the
+//! templates during `cargo build`, so a typo in a field name is a build error
+//! rather than a broken page.
 //!
 //! **Escaping is automatic.** `{{ value }}` in an `.html` template is
 //! HTML-escaped, so a client name like `<script>…` can never become markup on
@@ -24,240 +33,11 @@ use axum::{
     response::{Html, IntoResponse, Response},
 };
 
-use crate::{
-    authentication::services::{account::AccountOverview, session::Session, user::User},
-    developer::dtos::AppForm,
-    oauth::{
-        repo::scopes::ScopeDescription,
-        services::{client::OAuthClient, consent::ConnectedApp},
-    },
-};
-
-/// How many of the user's developer apps the dashboard lists by name.
-const DASHBOARD_DEVELOPER_APPS: usize = 3;
-
 #[derive(Template)]
-#[template(path = "pages/account.html")]
-struct AccountTemplate<'a> {
-    user: &'a User,
-    csrf: &'a str,
-    /// The session this request came from, marked "This browser".
-    current_session: &'a Session,
-    sessions: &'a [Session],
-    connected_apps: &'a [ConnectedApp],
-    /// The newest few of the user's developer apps.
-    developer_apps: &'a [OAuthClient],
-    developer_app_count: usize,
-}
-
-#[derive(Template)]
-#[template(path = "pages/signin.html")]
-struct SignInTemplate<'a> {
-    csrf: &'a str,
-    return_to: Option<&'a str>,
-    /// `?return_to=…`, already percent-encoded, for the link to the sign-up
-    /// page (`/`).
-    return_to_query: String,
-    email: &'a str,
-    error: Option<&'a str>,
-}
-
-#[derive(Template)]
-#[template(path = "pages/signup.html")]
-struct SignUpTemplate<'a> {
-    csrf: &'a str,
-    return_to: Option<&'a str>,
-    return_to_query: String,
-    email: &'a str,
-    display_name: &'a str,
-    error: Option<&'a str>,
-}
-
-#[derive(Template)]
-#[template(path = "pages/consent.html")]
-struct ConsentTemplate<'a> {
-    csrf: &'a str,
-    client_name: &'a str,
-    user: &'a User,
-    scopes: &'a [ScopeDescription],
-    request_fields: &'a [(&'a str, &'a str)],
-}
-
-#[derive(Template)]
-#[template(path = "pages/error.html")]
+#[template(path = "shared/error.html")]
 struct ErrorTemplate<'a> {
     title: &'a str,
     message: &'a str,
-}
-
-#[derive(Template)]
-#[template(path = "pages/developer/apps.html")]
-struct DeveloperAppsTemplate<'a> {
-    apps: &'a [OAuthClient],
-    notice: Option<&'a str>,
-}
-
-#[derive(Template)]
-#[template(path = "pages/developer/new.html")]
-struct DeveloperNewAppTemplate<'a> {
-    csrf: &'a str,
-    scopes: &'a [ScopeDescription],
-    form: &'a AppForm,
-    error: Option<&'a str>,
-}
-
-#[derive(Template)]
-#[template(path = "pages/developer/app.html")]
-struct DeveloperAppTemplate<'a> {
-    csrf: &'a str,
-    issuer: &'a str,
-    app: &'a OAuthClient,
-    scopes: &'a [ScopeDescription],
-    form: &'a AppForm,
-    new_secret: Option<&'a str>,
-    notice: Option<&'a str>,
-    error: Option<&'a str>,
-}
-
-/// The account dashboard.
-pub fn account_page(
-    user: &User,
-    current_session: &Session,
-    overview: &AccountOverview,
-    csrf: &str,
-) -> Response {
-    let developer_apps = &overview.developer_apps;
-    render(
-        StatusCode::OK,
-        AccountTemplate {
-            user,
-            csrf,
-            current_session,
-            sessions: &overview.sessions,
-            connected_apps: &overview.connected_apps,
-            developer_apps: &developer_apps[..developer_apps.len().min(DASHBOARD_DEVELOPER_APPS)],
-            developer_app_count: developer_apps.len(),
-        },
-    )
-}
-
-pub fn sign_in_page(
-    status: StatusCode,
-    csrf: &str,
-    return_to: Option<&str>,
-    email: &str,
-    error: Option<&str>,
-) -> Response {
-    render(
-        status,
-        SignInTemplate {
-            csrf,
-            return_to,
-            return_to_query: return_to_query(return_to),
-            email,
-            error,
-        },
-    )
-}
-
-pub fn sign_up_page(
-    status: StatusCode,
-    csrf: &str,
-    return_to: Option<&str>,
-    email: &str,
-    display_name: &str,
-    error: Option<&str>,
-) -> Response {
-    render(
-        status,
-        SignUpTemplate {
-            csrf,
-            return_to,
-            return_to_query: return_to_query(return_to),
-            email,
-            display_name,
-            error,
-        },
-    )
-}
-
-/// The consent screen.
-///
-/// `request_fields` are the original authorization parameters, re-submitted
-/// as hidden fields so the consent POST can validate the request again.
-pub fn consent_page(
-    csrf: &str,
-    client_name: &str,
-    user: &User,
-    scopes: &[ScopeDescription],
-    request_fields: &[(&str, &str)],
-) -> Response {
-    render(
-        StatusCode::OK,
-        ConsentTemplate {
-            csrf,
-            client_name,
-            user,
-            scopes,
-            request_fields,
-        },
-    )
-}
-
-pub fn developer_apps_page(apps: &[OAuthClient], notice: Option<&str>) -> Response {
-    render(StatusCode::OK, DeveloperAppsTemplate { apps, notice })
-}
-
-pub fn developer_new_app_page(
-    status: StatusCode,
-    csrf: &str,
-    scopes: &[ScopeDescription],
-    form: &AppForm,
-    error: Option<&str>,
-) -> Response {
-    render(
-        status,
-        DeveloperNewAppTemplate {
-            csrf,
-            scopes,
-            form,
-            error,
-        },
-    )
-}
-
-/// What the application page shows besides the application itself.
-#[derive(Default)]
-pub struct DeveloperAppMessages<'a> {
-    /// A freshly created or rotated secret. This response is the only place
-    /// it ever appears.
-    pub new_secret: Option<&'a str>,
-    pub notice: Option<&'a str>,
-    pub error: Option<&'a str>,
-}
-
-pub fn developer_app_page(
-    status: StatusCode,
-    csrf: &str,
-    issuer: &str,
-    app: &OAuthClient,
-    scopes: &[ScopeDescription],
-    form: &AppForm,
-    messages: DeveloperAppMessages<'_>,
-) -> Response {
-    render(
-        status,
-        DeveloperAppTemplate {
-            csrf,
-            issuer,
-            app,
-            scopes,
-            form,
-            new_secret: messages.new_secret,
-            notice: messages.notice,
-            error: messages.error,
-        },
-    )
 }
 
 pub fn error_page(status: StatusCode, title: &str, message: &str) -> Response {
@@ -269,7 +49,7 @@ pub fn error_page(status: StatusCode, title: &str, message: &str) -> Response {
 /// Templates are checked at compile time, so a failure here means something
 /// like an allocation error rather than a broken template. We still never
 /// panic in a request handler.
-fn render(status: StatusCode, template: impl Template) -> Response {
+pub fn render(status: StatusCode, template: impl Template) -> Response {
     match template.render() {
         Ok(body) => (status, Html(body)).into_response(),
         Err(err) => {
@@ -294,149 +74,14 @@ pub fn initial(text: &str) -> String {
     }
 }
 
-/// `?return_to=<path>`, percent-encoded, or `""` when there is no path.
-pub fn return_to_query(return_to: Option<&str>) -> String {
-    return_to
-        .map(|path| {
-            format!(
-                "?{}",
-                url::form_urlencoded::Serializer::new(String::new())
-                    .append_pair("return_to", path)
-                    .finish()
-            )
-        })
-        .unwrap_or_default()
-}
-
 #[cfg(test)]
 mod tests {
-    use chrono::Utc;
-    use uuid::Uuid;
-
     use super::*;
-
-    fn user() -> User {
-        User {
-            id: Uuid::now_v7(),
-            email: "kashif@sharpnr.com".into(),
-            password_hash: "$argon2id$secret".into(),
-            display_name: None,
-            email_verified: false,
-            created_at: Utc::now(),
-            updated_at: Utc::now(),
-        }
-    }
-
-    fn body_of(template: impl Template) -> String {
-        template.render().unwrap()
-    }
-
-    #[test]
-    fn hostile_client_name_cannot_inject_markup() {
-        // A client name is chosen by whoever registered the application.
-        let body = body_of(ConsentTemplate {
-            csrf: "token",
-            client_name: r#"<script>alert("xss")</script>"#,
-            user: &user(),
-            scopes: &[],
-            request_fields: &[],
-        });
-
-        assert!(!body.contains("<script>"), "{body}");
-        // Askama writes numeric character references (`&#60;`); named
-        // entities (`&lt;`) are equally valid, so accept either.
-        assert!(
-            body.contains("&#60;script&#62;") || body.contains("&lt;script&gt;"),
-            "{body}"
-        );
-    }
-
-    #[test]
-    fn hidden_field_values_cannot_break_out_of_the_attribute() {
-        // `state` is copied straight from the client's request.
-        let body = body_of(ConsentTemplate {
-            csrf: "token",
-            client_name: "App",
-            user: &user(),
-            scopes: &[],
-            request_fields: &[("state", "\"><script>")],
-        });
-
-        assert!(!body.contains(r#"value=""><script>"#), "{body}");
-        assert!(!body.contains("<script>"), "{body}");
-        assert!(
-            body.contains(r#"value="&#34;&#62;&#60;script&#62;""#)
-                || body.contains(r#"value="&quot;&gt;&lt;script&gt;""#),
-            "{body}"
-        );
-    }
-
-    #[test]
-    fn account_page_escapes_app_names_and_marks_this_browser() {
-        let user = user();
-        let session = |id| Session {
-            id,
-            user_id: user.id,
-            session_token_hash: "hash".to_owned().into(),
-            expires_at: Utc::now(),
-            created_at: Utc::now(),
-            revoked_at: None,
-        };
-        let current = session(Uuid::now_v7());
-        let other = session(Uuid::now_v7());
-        let hostile = r#""><script>alert("xss")</script>"#;
-
-        let body = body_of(AccountTemplate {
-            user: &user,
-            csrf: "token",
-            current_session: &current,
-            sessions: &[current.clone(), other],
-            connected_apps: &[ConnectedApp {
-                name: hostile.to_owned(),
-                permissions: vec!["See your email address".to_owned()],
-                connected_at: Utc::now(),
-            }],
-            developer_apps: &[],
-            developer_app_count: 0,
-        });
-
-        // The name appears as text and inside an aria-label attribute.
-        assert!(!body.contains("<script>"), "{body}");
-        assert!(!body.contains(r#""><script"#), "{body}");
-        assert!(body.contains("See your email address"), "{body}");
-        assert_eq!(body.matches("This browser").count(), 1, "{body}");
-        assert_eq!(body.matches("Browser session").count(), 1, "{body}");
-    }
 
     #[test]
     fn initial_is_the_upper_cased_first_letter() {
         assert_eq!(initial("kashif"), "K");
         assert_eq!(initial("  émile"), "É");
         assert_eq!(initial(""), "?");
-    }
-
-    #[test]
-    fn sign_in_page_carries_csrf_token_and_return_path() {
-        let body = body_of(SignInTemplate {
-            csrf: "csrf-value",
-            return_to: Some("/oauth/authorize?client_id=abc"),
-            return_to_query: return_to_query(Some("/oauth/authorize?client_id=abc")),
-            email: "",
-            error: Some("Invalid email or password."),
-        });
-
-        assert!(
-            body.contains(r#"<input type="hidden" name="csrf_token" value="csrf-value""#),
-            "{body}"
-        );
-        assert!(
-            body.contains(r#"name="return_to" value="/oauth/authorize?client_id=abc"#),
-            "{body}"
-        );
-        assert!(body.contains("Invalid email or password."), "{body}");
-        assert!(
-            body.contains(r#"href="/?return_to=%2Foauth%2Fauthorize"#),
-            "{body}"
-        );
     }
 }

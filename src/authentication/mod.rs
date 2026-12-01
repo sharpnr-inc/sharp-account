@@ -19,6 +19,7 @@
 //! * [`services`]: users, password hashing, sessions, the dashboard overview
 //! * [`repo`]: queries for `users` and `user_sessions`
 //! * [`models`]: SeaORM entities for those tables
+//! * [`views`]: the page templates (`templates/authentication/`)
 
 pub mod controllers;
 pub mod dtos;
@@ -26,3 +27,4 @@ pub mod models;
 pub mod repo;
 pub mod routes;
 pub mod services;
+pub mod views;

@@ -1,7 +1,7 @@
 //! `GET /css/{file}`: the stylesheets for our HTML pages.
 //!
 //! The CSS sits next to its template (`templates/layouts/*.css`,
-//! `templates/pages/*.css`) and is compiled
+//! `templates/<feature>/*.css`) and is compiled
 //! into the binary, like the favicon, so the server needs no static-file
 //! directory. Serving it from our own origin (instead of inline `<style>`)
 //! lets the CSP be `style-src 'self'` with no `'unsafe-inline'`.
@@ -24,33 +24,44 @@ use axum::{
 
 use crate::shared::secret::sha256;
 
+/// Every stylesheet, by the name it is served under. The URL is flat
+/// (`/css/signin.css`, not `/css/authentication/signin.css`), so names must
+/// stay unique across the template folders.
 const STYLESHEETS: &[(&str, &str)] = &[
+    // Layouts
     ("base.css", include_str!("../../templates/layouts/base.css")),
     ("auth.css", include_str!("../../templates/layouts/auth.css")),
     (
         "dashboard.css",
         include_str!("../../templates/layouts/dashboard.css"),
     ),
-    (
-        "signin.css",
-        include_str!("../../templates/pages/signin.css"),
-    ),
+    // authentication
     (
         "signup.css",
-        include_str!("../../templates/pages/signup.css"),
+        include_str!("../../templates/authentication/signup.css"),
     ),
     (
-        "consent.css",
-        include_str!("../../templates/pages/consent.css"),
+        "signin.css",
+        include_str!("../../templates/authentication/signin.css"),
     ),
     (
         "account.css",
-        include_str!("../../templates/pages/account.css"),
+        include_str!("../../templates/authentication/account.css"),
     ),
-    ("error.css", include_str!("../../templates/pages/error.css")),
+    // oauth
+    (
+        "consent.css",
+        include_str!("../../templates/oauth/consent.css"),
+    ),
+    // developer
     (
         "developer.css",
-        include_str!("../../templates/pages/developer/developer.css"),
+        include_str!("../../templates/developer/developer.css"),
+    ),
+    // shared
+    (
+        "error.css",
+        include_str!("../../templates/shared/error.css"),
     ),
 ];
 

@@ -14,13 +14,16 @@ use crate::{
         auth::CurrentSession,
         csrf::{self, CSRF_FIELD, csrf_failure, with_csrf_cookie},
     },
-    oauth::services::{
-        authorization::{self, AuthorizationError, AuthorizationRequest, NextStep},
-        params::Params,
+    oauth::{
+        services::{
+            authorization::{self, AuthorizationError, AuthorizationRequest, NextStep},
+            params::Params,
+        },
+        views,
     },
     shared::{
         response::{internal_error, redirect},
-        views,
+        views::error_page,
     },
 };
 
@@ -117,7 +120,7 @@ pub async fn consent(
 
 fn authorization_error(state: &AppState, err: AuthorizationError) -> Response {
     match err {
-        AuthorizationError::Unsafe(message) => views::error_page(
+        AuthorizationError::Unsafe(message) => error_page(
             StatusCode::BAD_REQUEST,
             "This sign-in link is not valid",
             message,
@@ -131,7 +134,7 @@ fn authorization_error(state: &AppState, err: AuthorizationError) -> Response {
 }
 
 fn repeated_parameter_page() -> Response {
-    views::error_page(
+    error_page(
         StatusCode::BAD_REQUEST,
         "This sign-in link is not valid",
         "A request parameter was included more than once.",

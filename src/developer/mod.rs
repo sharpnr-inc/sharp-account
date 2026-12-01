@@ -14,6 +14,7 @@
 //! * [`controllers`]: HTTP handlers for the portal pages
 //! * [`dtos`]: the application form
 //! * [`services`]: ownership, limits and user-facing error messages
+//! * [`views`]: the page templates (`templates/developer/`)
 //!
 //! It has no tables of its own: applications are rows in `oauth_clients`,
 //! linked to their owner by `owner_user_id`.
@@ -22,3 +23,4 @@ pub mod controllers;
 pub mod dtos;
 pub mod routes;
 pub mod services;
+pub mod views;

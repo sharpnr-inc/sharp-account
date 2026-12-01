@@ -17,6 +17,7 @@ use crate::{
             session::{self, SESSION_COOKIE, SESSION_TTL},
             user::{self, NewAccount, SignUpError, User},
         },
+        views,
     },
     mailer::emails,
     middlewares::{
@@ -24,10 +25,7 @@ use crate::{
         csrf::{self, csrf_failure, with_csrf_cookie},
     },
     pkg::cookie_manager,
-    shared::{
-        response::{internal_error, redirect},
-        views,
-    },
+    shared::response::{internal_error, redirect},
 };
 
 /// Where a browser goes after signing in or up when nothing asked for

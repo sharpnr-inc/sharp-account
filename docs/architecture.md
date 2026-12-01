@@ -64,7 +64,7 @@ src/
 │   ├── error.rs             AppError → OAuth JSON error responses
 │   ├── secret.rs            random tokens, SHA-256, constant-time compare
 │   ├── response.rs          redirect, internal_error for HTML handlers
-│   ├── views.rs             the data each Askama template needs
+│   ├── views.rs             render(), the error page, helpers the layouts call
 │   └── database/            connect, migrate, SecretHash column type
 ├── pkg/
 │   ├── cookie_manager.rs    hardened cookie read/write
@@ -77,6 +77,7 @@ src/
 │   ├── routes.rs            / (sign-up), /signin, /account, /logout
 │   ├── controllers/pages.rs sign-up, sign-in, account dashboard, logout handlers
 │   ├── dtos.rs              form bodies
+│   ├── views.rs             sign-up, sign-in and account page templates
 │   ├── services/
 │   │   ├── user.rs          User, sign_up, authenticate
 │   │   ├── password.rs      Argon2id hashing on the blocking thread pool
@@ -92,6 +93,7 @@ src/
 │   ├── controllers/
 │   │   ├── authorize.rs     authorize and consent handlers (browser)
 │   │   └── token.rs         token and revoke handlers (client apps)
+│   ├── views.rs             the consent page template
 │   ├── services/
 │   │   ├── params.rs        query/form pairs with duplicate detection
 │   │   ├── scope.rs         ScopeSet: parse, subset, union
@@ -126,23 +128,33 @@ src/
     ├── routes.rs            /developer/apps[/new], /developer/apps/{client_id}[/secret|/delete]
     ├── controllers/apps.rs  list, create, show, update, rotate secret, delete
     ├── dtos.rs              the app form (repeated `scope` checkboxes)
+    ├── views.rs             the portal's page templates
     └── services/apps.rs     ownership, per-user limit, user-facing messages
                              (no tables of its own: apps are oauth_clients rows)
 
 templates/                   HTML, rendered with Askama; each .css sits next to its page
-├── layouts/
+├── layouts/                 the frames pages extend
 │   ├── base.html  base.css  shared shell: <head>, centred-card page frame
 │   ├── auth.html  auth.css  split frame for sign-up/sign-in: brand panel + form
 │   └── dashboard.html  dashboard.css  signed-in frame: sidebar nav + wide content
 ├── partials/
 │   ├── header.html          mark and Sharp-Account wordmark
 │   └── footer.html
-├── pages/
-│   ├── signup.html  signin.html
-│   ├── account.html         the account dashboard: stats, profile, apps, sessions
-│   ├── consent.html         the "App wants access" screen
-│   ├── error.html
-│   └── developer/           apps.html  new.html  app.html  developer.css
+│
+│                            pages, one folder per feature (structs in src/<feature>/views.rs)
+├── authentication/
+│   ├── signup.html  signup.css    GET /
+│   ├── signin.html  signin.css    GET /signin
+│   └── account.html account.css   GET /account: stats, profile, apps, sessions
+├── oauth/
+│   └── consent.html consent.css   GET /oauth/authorize: "App wants access"
+├── developer/                     one developer.css for the three pages
+│   ├── apps.html                  GET /developer/apps
+│   ├── new.html                   GET /developer/apps/new
+│   └── app.html                   GET /developer/apps/{client_id}
+├── shared/
+│   └── error.html   error.css     any route that fails
+│
 └── email_templates/         emails: inline styles, table layout
     ├── base_layout.html     Sharpnr header and footer (same design as sharpnr-engine)
     └── welcome.html  welcome.txt   HTML and plain-text parts of one email
@@ -267,9 +279,17 @@ code + create refresh token" and "rotate refresh token" are atomic.
 ## HTML rendering
 
 Pages are server-rendered with [Askama](https://crates.io/crates/askama):
-markup lives in `templates/*.html`, and each struct in
-[src/shared/views.rs](../src/shared/views.rs) declares the data one template may
-use. Templates are compiled during `cargo build`, so a field that does not
+markup lives in `templates/<feature>/*.html`, and each struct in that
+feature's `views.rs` (for example
+[src/developer/views.rs](../src/developer/views.rs)) declares the data one
+template may use. What every page shares, `render()` and the error page, is in
+[src/shared/views.rs](../src/shared/views.rs).
+
+To add a page: an `.html` (and, if it needs one, a `.css`) in
+`templates/<feature>/`, a struct and a `*_page` function in
+`src/<feature>/views.rs`, and the `.css` in the list in
+`src/api/stylesheets.rs`. Stylesheets are served as `/css/<name>.css`, so
+the file name must be unique across folders. Templates are compiled during `cargo build`, so a field that does not
 exist is a build error, and `{{ value }}` is HTML-escaped automatically — an
 injection cannot come from a forgotten escape call.
 

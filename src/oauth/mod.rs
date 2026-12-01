@@ -32,10 +32,12 @@
 //! * [`services::params`]: shared parsing of form/query parameters
 //!
 //! The rest of the feature: [`routes`], [`controllers`] (HTTP handlers),
-//! [`repo`] (queries) and [`models`] (SeaORM entities).
+//! [`repo`] (queries), [`models`] (SeaORM entities) and [`views`] (the consent
+//! screen, `templates/oauth/`).
 
 pub mod controllers;
 pub mod models;
 pub mod repo;
 pub mod routes;
 pub mod services;
+pub mod views;
