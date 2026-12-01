@@ -213,15 +213,18 @@ async fn sign_up_queues_a_welcome_email(pool: PgPool) {
         "address should be normalised"
     );
     assert_eq!(email.subject, "Welcome to Sharpnr");
+    // Its button is the first link that verifies the new address.
     assert!(
         email
             .html
-            .contains(r#"href="http://localhost:3000/account""#),
+            .contains(r#"href="http://localhost:3000/account/verify-email?token="#),
         "{}",
         email.html
     );
     assert!(
-        email.text.contains("http://localhost:3000/account"),
+        email
+            .text
+            .contains("http://localhost:3000/account/verify-email?token="),
         "{}",
         email.text
     );

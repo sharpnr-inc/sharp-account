@@ -9,7 +9,13 @@ Your Sharpnr account is ready. Use it to sign in to any app that offers
 
 Your account: {{ email }}
 
-Go to your account: {{ account_url }}
+Please confirm that this is your email address, so apps you sign in to can
+trust it:
+
+Verify email address: {{ verify_url }}
+
+The link works for {{ ttl_hours }} hours, while you are signed in to your
+Sharpnr account. You can send a new one from your profile.
 
 Didn't create this account? Someone may have typed your email address by
 mistake, and you can ignore this email. Sharpnr will never ask for your

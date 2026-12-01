@@ -1,0 +1,163 @@
+{#
+  A link that verifies one of the account's addresses (src/mailer/emails.rs,
+  `verify_email`). Sent from the profile page: "Send verification email", or
+  after adding a secondary email.
+  Fields: address, link, secondary, ttl_hours, year. Plain-text twin:
+  verify_email.txt.
+
+  Like the welcome email, it carries no text the account holder chose (no
+  display name), and a secondary-address email does not name the account's
+  primary address: if the address was mistyped, a stranger receives it.
+
+  Hand-formatted like the other emails (inline styles, table layout), not
+  with Prettier.
+#}
+{% extends "email_templates/base_layout.html" %}
+
+{% block preheader %}Confirm {{ address }} for your Sharpnr account. The link works for {{ ttl_hours }} hours.{% endblock %}
+
+{% block content %}
+<!-- Badge -->
+<p
+  style="
+    display: inline-block;
+    background: #eef0fa;
+    color: #0a0a2e;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 5px;
+    margin: 0 0 16px;
+  "
+>
+  Verify email
+</p>
+
+<h1
+  style="
+    color: #0a0a2e;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    line-height: 1.3;
+    margin: 0 0 12px;
+  "
+>
+  {% if secondary %}Confirm your secondary email{% else %}Confirm your email address{% endif %}
+</h1>
+
+<p style="color: #5a607a; font-size: 15px; line-height: 1.7; margin: 0 0 24px">
+  {% if secondary %}
+  This address was added as the secondary email of a Sharpnr account.
+  Confirm that it is yours.
+  {% else %}
+  Confirm that this is your email address, so apps you sign in to with
+  <strong style="color: #0a0a2e">Sign in with Sharpnr</strong> can trust it.
+  {% endif %}
+</p>
+
+<table
+  cellpadding="0"
+  cellspacing="0"
+  border="0"
+  width="100%"
+  style="margin-bottom: 24px"
+>
+  <tr>
+    <td
+      style="
+        background-color: #f7f8fc;
+        border: 1px solid #eef0f8;
+        border-radius: 10px;
+        padding: 18px 20px;
+      "
+    >
+      <p
+        style="
+          color: #9ca3c0;
+          font-size: 10px;
+          font-weight: 700;
+          letter-spacing: 1.5px;
+          text-transform: uppercase;
+          margin: 0 0 6px;
+        "
+      >
+        Email address
+      </p>
+      <p
+        style="
+          color: #0a0a2e;
+          font-size: 15px;
+          font-weight: 600;
+          line-height: 1.5;
+          margin: 0;
+          word-break: break-all;
+        "
+      >
+        {{ address }}
+      </p>
+    </td>
+  </tr>
+</table>
+
+<table
+  cellpadding="0"
+  cellspacing="0"
+  border="0"
+  width="100%"
+  style="margin: 24px 0 8px"
+>
+  <tr>
+    <td align="center">
+      <a
+        href="{{ link }}"
+        style="
+          display: inline-block;
+          background-color: #0a0a2e;
+          color: #ffffff;
+          font-size: 15px;
+          font-weight: 600;
+          text-decoration: none;
+          padding: 14px 36px;
+          border-radius: 8px;
+          line-height: 1;
+        "
+        >Verify email address</a
+      >
+    </td>
+  </tr>
+</table>
+
+<table
+  cellpadding="0"
+  cellspacing="0"
+  border="0"
+  width="100%"
+  style="margin: 16px 0 12px"
+>
+  <tr>
+    <td style="border-top: 1px solid #f0f2f8; font-size: 0; line-height: 0">
+      &nbsp;
+    </td>
+  </tr>
+</table>
+
+<p style="color: #9ca3c0; font-size: 12px; line-height: 1.65; margin: 0 0 10px">
+  The link works for {{ ttl_hours }} hours, while you are signed in to the
+  Sharpnr account that asked for it.
+</p>
+
+<p style="color: #9ca3c0; font-size: 12px; line-height: 1.65; margin: 0">
+  {% if secondary %}
+  Didn’t add this address? Someone may have typed it by mistake. Ignore this
+  email and the address stays unverified.
+  {% else %}
+  Didn’t ask for this? You can ignore this email.
+  {% endif %}
+  🔒 Sharpnr will never ask for your password by email.
+</p>
+{% endblock %}
+
+{% block reason %}{% if secondary %}You received this because this address was added to a Sharpnr account.{% else %}You received this because you have a Sharpnr account.{% endif %}{% endblock %}

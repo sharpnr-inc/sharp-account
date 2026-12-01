@@ -20,9 +20,16 @@ pub struct Model {
     #[sea_orm(column_type = "Text")]
     pub password_hash: SecretHash,
     pub display_name: Option<String>,
-    /// Sharp-Account has no email verification flow yet, so this is always
-    /// `false`, and that is what we truthfully report to clients.
+    /// Whether the user opened a verification link sent to `email`
+    /// ([`crate::authentication::services::email_verification`]). Reported
+    /// to clients as the OIDC `email_verified` claim.
     pub email_verified: bool,
+    /// A second, lower-cased address, set on the profile page. Private to
+    /// the account: never a claim, never used to sign in.
+    pub secondary_email: Option<String>,
+    /// Whether the user opened a verification link sent to `secondary_email`.
+    /// Reset to `false` whenever that address changes.
+    pub secondary_email_verified: bool,
     #[sea_orm(column_type = "TimestampWithTimeZone")]
     pub created_at: DateTimeUtc,
     #[sea_orm(column_type = "TimestampWithTimeZone")]

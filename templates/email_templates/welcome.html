@@ -1,10 +1,11 @@
 {#
-  Sent right after sign-up (src/mailer/emails.rs, `welcome`).
-  Fields: email, account_url, year. Plain-text twin: welcome.txt.
+  Sent right after sign-up (src/mailer/emails.rs, `welcome`). Its button is
+  the account's first email verification link.
+  Fields: email, verify_url, ttl_hours, year. Plain-text twin: welcome.txt.
 #}
 {% extends "email_templates/base_layout.html" %}
 
-{% block preheader %}Your Sharpnr account is ready. Use it to sign in wherever you see “Sign in with Sharpnr”.{% endblock %}
+{% block preheader %}Your Sharpnr account is ready. Confirm your email address to finish setting it up.{% endblock %}
 
 {% block content %}
 <!-- Badge -->
@@ -88,6 +89,11 @@
   </tr>
 </table>
 
+<p style="color: #5a607a; font-size: 15px; line-height: 1.7; margin: 0 0 8px">
+  Please confirm that this is your email address, so apps you sign in to can
+  trust it.
+</p>
+
 <table
   cellpadding="0"
   cellspacing="0"
@@ -98,7 +104,7 @@
   <tr>
     <td align="center">
       <a
-        href="{{ account_url }}"
+        href="{{ verify_url }}"
         style="
           display: inline-block;
           background-color: #0a0a2e;
@@ -110,7 +116,7 @@
           border-radius: 8px;
           line-height: 1;
         "
-        >Go to your account</a
+        >Verify email address</a
       >
     </td>
   </tr>
@@ -129,6 +135,11 @@
     </td>
   </tr>
 </table>
+
+<p style="color: #9ca3c0; font-size: 12px; line-height: 1.65; margin: 0 0 10px">
+  The link works for {{ ttl_hours }} hours, while you are signed in to your
+  Sharpnr account. You can send a new one from your profile.
+</p>
 
 <p style="color: #9ca3c0; font-size: 12px; line-height: 1.65; margin: 0">
   Didn’t create this account? Someone may have typed your email address by

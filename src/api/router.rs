@@ -3,7 +3,8 @@
 //! Each feature declares its own routes in its `routes.rs`:
 //!
 //! * [`crate::authentication::routes`]: `/` (sign-up), `/signin`, `/account`,
-//!   `/logout`, and `/signup` (redirects to `/`)
+//!   `/account/profile` and its forms, `/account/verify-email`, `/logout`,
+//!   and `/signup` (redirects to `/`)
 //! * [`crate::oauth::routes`]: `/oauth/authorize`, `/oauth/consent`,
 //!   `/oauth/token`, `/oauth/revoke`
 //! * [`crate::oidc::routes`]: `/oauth/userinfo`, `/.well-known/*`

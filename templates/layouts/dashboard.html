@@ -13,9 +13,9 @@
 
   Child pages set `title`, `content`, may add a stylesheet in
   `dashboard_styles`, and mark their nav entry as the current page by
-  filling its block with `aria-current="page"`: `nav_overview` or
-  `nav_developer`. The "Connected apps" and "Sessions" entries jump to
-  sections of the overview, so they never need it.
+  filling its block with `aria-current="page"`: `nav_overview`,
+  `nav_profile` or `nav_developer`. The "Connected apps" and "Sessions"
+  entries jump to sections of the overview, so they never need it.
 
   No scripts (the CSP allows none): every link is a plain link and the
   sidebar is CSS only.
@@ -57,6 +57,15 @@
               <rect x="3.5" y="14.5" width="7" height="6" rx="1.5" />
             </svg>
             Overview
+          </a>
+        </li>
+        <li>
+          <a href="/account/profile" {% block nav_profile %}{% endblock %}>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
+            </svg>
+            Profile
           </a>
         </li>
         <li>

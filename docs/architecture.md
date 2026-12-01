@@ -71,21 +71,27 @@ src/
 │   └── jwt_manager.rs       RSA keys from disk, sign/verify JWTs, JWKS, rotation
 ├── mailer/
 │   ├── engine.rs            Mailer::send (queue) + background SMTP worker
-│   └── emails.rs            the data each email template needs (welcome)
+│   └── emails.rs            the data each email template needs (welcome, verify_email)
 │
 ├── authentication/          Sharpnr accounts (OAuth depends on it, not the reverse)
-│   ├── routes.rs            / (sign-up), /signin, /account, /logout
-│   ├── controllers/pages.rs sign-up, sign-in, account dashboard, logout handlers
+│   ├── routes.rs            / (sign-up), /signin, /account, /logout,
+│   │                        /account/profile[/…], /account/verify-email
+│   ├── controllers/
+│   │   ├── pages.rs         sign-up, sign-in, account dashboard, logout handlers
+│   │   ├── profile.rs       profile page: name, secondary email, "send verification email"
+│   │   └── email_verification.rs  the emailed link's page and button; send_link
 │   ├── dtos.rs              form bodies
-│   ├── views.rs             sign-up, sign-in and account page templates
+│   ├── views.rs             sign-up, sign-in, account, profile and verify-email templates
 │   ├── services/
-│   │   ├── user.rs          User, sign_up, authenticate
+│   │   ├── user.rs          User, sign_up, authenticate, email and name rules
 │   │   ├── password.rs      Argon2id hashing on the blocking thread pool
 │   │   ├── session.rs       browser sessions (cookie token ↔ hashed row)
+│   │   ├── profile.rs       change the display name, set/remove the secondary email
+│   │   ├── email_verification.rs  one-time links: create (rate limited), check, confirm
 │   │   └── account.rs       dashboard overview: sessions, connected and developer
 │   │                        apps (the one place it reads OAuth data)
-│   ├── repo/                users.rs  sessions.rs
-│   └── models/              users.rs  user_sessions.rs
+│   ├── repo/                users.rs  sessions.rs  email_verifications.rs
+│   └── models/              users.rs  user_sessions.rs  email_verification_tokens.rs
 │
 ├── oauth/                   OAuth 2.0
 │   ├── routes.rs            web: /oauth/authorize, /oauth/consent
@@ -145,7 +151,9 @@ templates/                   HTML, rendered with Askama; each .css sits next to 
 ├── authentication/
 │   ├── signup.html  signup.css    GET /
 │   ├── signin.html  signin.css    GET /signin
-│   └── account.html account.css   GET /account: stats, profile, apps, sessions
+│   ├── account.html account.css   GET /account: stats, profile, apps, sessions
+│   ├── profile.html profile.css   GET /account/profile: name, email, secondary email
+│   └── verify_email.html verify_email.css  GET /account/verify-email: "Verify" button
 ├── oauth/
 │   └── consent.html consent.css   GET /oauth/authorize: "App wants access"
 ├── developer/                     one developer.css for the three pages
@@ -157,7 +165,8 @@ templates/                   HTML, rendered with Askama; each .css sits next to 
 │
 └── email_templates/         emails: inline styles, table layout
     ├── base_layout.html     Sharpnr header and footer (same design as sharpnr-engine)
-    └── welcome.html  welcome.txt   HTML and plain-text parts of one email
+    ├── welcome.html  welcome.txt   HTML and plain-text parts of one email
+    └── verify_email.html  verify_email.txt   a link that verifies an address
 ```
 
 ### Where domain types live
@@ -216,6 +225,8 @@ functions take `&AppState` when they need more than the database, or
 ```text
 users ─────────────┬──────────────────┬──────────────────────┬──────────────────┐
   id (= OIDC sub)  │                  │                      │                  │
+  email, email_verified                │                      │                  │
+  secondary_email, secondary_email_verified                   │                  │
                    ▼                  ▼                      ▼                  ▼
             user_sessions      oauth_consents     oauth_authorization_codes   oauth_refresh_tokens
             token_hash         (user, client)     code_hash                   token_hash
@@ -229,12 +240,16 @@ oauth_clients ─────────────────────┴
   redirect_uris[], allowed_scopes[]  ────────────────────────────────────────────┘
 
 oauth_scopes: name, description (registry; seeded by migration)
+
+email_verification_tokens: user_id → users, email (the address it was sent to),
+  token_hash, expires_at, used_at
 ```
 
 Things worth noticing:
 
-* **No secret is stored in plaintext.** Session tokens, codes, refresh tokens
-  and client secrets are stored as `SHA-256`; passwords as Argon2id.
+* **No secret is stored in plaintext.** Session tokens, codes, refresh tokens,
+  client secrets and email verification links are stored as `SHA-256`;
+  passwords as Argon2id.
 * **No access-token table.** Access tokens are self-contained JWTs.
 * **Refresh token families.** `family_id` groups all tokens rotated from one
   sign-in, so a replay can revoke the whole chain in one `UPDATE`.
@@ -257,9 +272,11 @@ type-safe columns, so a renamed column is a compile error:
 Users::find().filter(users::Column::Email.eq(email)).one(db).await
 ```
 
-Four queries carry a security rule rather than just fetching rows: the
+Six queries carry a security rule rather than just fetching rows: the
 one-time code claim, the `FOR UPDATE` lookup used for refresh rotation, the
-consent upsert and the family revocation on code replay. Each is built by its
+consent upsert, the family revocation on code replay, the one-time email
+verification link claim, and the update that verifies an address only if it
+is still the one the link was sent to. Each is built by its
 own small function whose generated SQL is asserted in a unit test, for
 example:
 
@@ -304,7 +321,9 @@ into the Docker build context (see the `Dockerfile`).
 
 ## Email
 
-Sign-up sends a welcome email. It works like sharpnr-engine's
+Sign-up sends a welcome email, whose button is the first email verification
+link; the profile page sends more verification emails. It works like
+sharpnr-engine's
 `sharp_mailer_engine`: the handler renders the email
 ([src/mailer/emails.rs](../src/mailer/emails.rs), Askama templates in
 `templates/email_templates/`) and calls `state.mailer.send(email)`, which only
@@ -316,14 +335,19 @@ never delays or fails a sign-up.
 
 * **Best effort.** A full queue, an SMTP refusal or a crash loses the email,
   with an error in the log. Good enough for a welcome email; anything that
-  must arrive (a password-reset link) should be stored in the database first.
+  must arrive is stored in the database first. A verification link is a row
+  in `email_verification_tokens` before its email is queued, and a lost
+  email is fixed by sending another from the profile page.
 * **Shutdown.** After the HTTP server stops, `MailWorker::finish` sends what is
   still queued, for at most 10 seconds.
 * **Logs** carry the email kind and `user_id`, never the address.
 * **No user-chosen text in emails.** The address is not verified at sign-up,
-  so anyone can make us email any inbox. The welcome email therefore leaves
-  out the display name, which would otherwise let a stranger put their own
-  words in an email from our domain.
+  so anyone can make us email any inbox. The welcome and verification
+  emails therefore leave out the display name, which would otherwise let a
+  stranger put their own words in an email from our domain. A secondary
+  address's email does not name the account's primary address either.
+* **Rate limited where a user can repeat it.** Verification emails are
+  capped per address and per account (`email_verification::check_limits`).
 * **Turned off** when `SMTP_HOST` is unset (`Mailer::disabled`). Tests use
   `Mailer::queue` and read what was queued with `TestApp::sent_emails`.
 

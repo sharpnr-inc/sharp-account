@@ -11,9 +11,10 @@ use axum::{
 use crate::{
     AppState,
     authentication::{
+        controllers::email_verification::link_url,
         dtos::{CsrfForm, ReturnToQuery, SignInForm, SignUpForm},
         services::{
-            account,
+            account, email_verification,
             session::{self, SESSION_COOKIE, SESSION_TTL},
             user::{self, NewAccount, SignUpError, User},
         },
@@ -163,16 +164,30 @@ pub async fn sign_up(
         }
     };
 
-    // Queued, not sent here: a slow or broken mail server never delays or
-    // fails the sign-up. The worker in `mailer::engine` delivers it.
-    match emails::welcome(&user, &state.config.url(ACCOUNT_PAGE)) {
+    send_welcome_email(&state, &user).await;
+    start_session(&state, &headers, &user, return_to).await
+}
+
+/// Queues the welcome email, whose button is the first link that verifies
+/// the new address.
+///
+/// Queued, not sent here: a slow or broken mail server never delays or fails
+/// the sign-up. The worker in `mailer::engine` delivers it. A failure is
+/// only logged; the user can send a verification link from their profile.
+async fn send_welcome_email(state: &AppState, user: &User) {
+    let link = match email_verification::start(&state.db, user.id, &user.email).await {
+        Ok(link) => link,
+        Err(err) => {
+            tracing::error!(error = %err, user_id = %user.id, "cannot create the email verification link");
+            return;
+        }
+    };
+    match emails::welcome(user, &link_url(&state.config, &link.token)) {
         Ok(email) => state.mailer.send(email),
         Err(err) => {
             tracing::error!(error = %err, user_id = %user.id, "cannot render the welcome email")
         }
     }
-
-    start_session(&state, &headers, &user, return_to).await
 }
 
 /// `POST /logout`: ends the session and returns to the sign-up page.

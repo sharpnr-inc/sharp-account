@@ -1,5 +1,7 @@
 //! The pages for Sharpnr accounts, rendered from `templates/authentication/`:
-//! sign-up (`/`), sign-in (`/signin`) and the account dashboard (`/account`).
+//! sign-up (`/`), sign-in (`/signin`), the account dashboard (`/account`),
+//! the profile (`/account/profile`) and the page an email verification link
+//! opens (`/account/verify-email`).
 //!
 //! How templates, escaping and styles work is described in
 //! [`crate::shared::views`].
@@ -8,7 +10,9 @@ use askama::Template;
 use axum::{http::StatusCode, response::Response};
 
 use crate::{
-    authentication::services::{account::AccountOverview, session::Session, user::User},
+    authentication::services::{
+        account::AccountOverview, email_verification::WhichEmail, session::Session, user::User,
+    },
     oauth::services::{client::OAuthClient, consent::ConnectedApp},
     shared::views::render,
 };
@@ -28,6 +32,32 @@ struct AccountTemplate<'a> {
     /// The newest few of the user's developer apps.
     developer_apps: &'a [OAuthClient],
     developer_app_count: usize,
+}
+
+#[derive(Template)]
+#[template(path = "authentication/profile.html")]
+struct ProfileTemplate<'a> {
+    user: &'a User,
+    csrf: &'a str,
+    notice: Option<&'a str>,
+    /// Each card shows its own error, next to the form that caused it.
+    name_error: Option<&'a str>,
+    email_error: Option<&'a str>,
+    secondary_error: Option<&'a str>,
+    /// The name field's value: what was typed, after an error.
+    display_name: &'a str,
+    /// What was typed into the secondary email field, after an error in
+    /// that form. `Some` also keeps the "Change address" panel open.
+    secondary_email_input: Option<&'a str>,
+}
+
+#[derive(Template)]
+#[template(path = "authentication/verify_email.html")]
+struct VerifyEmailTemplate<'a> {
+    csrf: &'a str,
+    token: &'a str,
+    address: &'a str,
+    secondary: bool,
 }
 
 #[derive(Template)]
@@ -71,6 +101,56 @@ pub fn account_page(
             connected_apps: &overview.connected_apps,
             developer_apps: &developer_apps[..developer_apps.len().min(DASHBOARD_DEVELOPER_APPS)],
             developer_app_count: developer_apps.len(),
+        },
+    )
+}
+
+/// What the profile page shows besides the user: a notice after a saved
+/// change, or an error with what was typed.
+#[derive(Default)]
+pub struct ProfileMessages<'a> {
+    pub notice: Option<&'a str>,
+    pub name_error: Option<&'a str>,
+    pub email_error: Option<&'a str>,
+    pub secondary_error: Option<&'a str>,
+    pub display_name: Option<&'a str>,
+    pub secondary_email_input: Option<&'a str>,
+}
+
+pub fn profile_page(
+    status: StatusCode,
+    user: &User,
+    csrf: &str,
+    messages: ProfileMessages<'_>,
+) -> Response {
+    let display_name = messages
+        .display_name
+        .or(user.display_name.as_deref())
+        .unwrap_or("");
+    render(
+        status,
+        ProfileTemplate {
+            user,
+            csrf,
+            notice: messages.notice,
+            name_error: messages.name_error,
+            email_error: messages.email_error,
+            secondary_error: messages.secondary_error,
+            display_name,
+            secondary_email_input: messages.secondary_email_input,
+        },
+    )
+}
+
+/// The page a verification link opens: one button that verifies `address`.
+pub fn verify_email_page(csrf: &str, token: &str, address: &str, which: WhichEmail) -> Response {
+    render(
+        StatusCode::OK,
+        VerifyEmailTemplate {
+            csrf,
+            token,
+            address,
+            secondary: which == WhichEmail::Secondary,
         },
     )
 }
@@ -143,6 +223,8 @@ mod tests {
             password_hash: "$argon2id$secret".into(),
             display_name: None,
             email_verified: false,
+            secondary_email: None,
+            secondary_email_verified: false,
             created_at: Utc::now(),
             updated_at: Utc::now(),
         }

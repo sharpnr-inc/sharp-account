@@ -91,6 +91,8 @@ mod tests {
             password_hash: "$argon2id$...".into(),
             display_name: Some("Kashif".into()),
             email_verified: false,
+            secondary_email: None,
+            secondary_email_verified: false,
             created_at: Utc::now(),
             updated_at: Utc::now(),
         }
@@ -108,6 +110,20 @@ mod tests {
         assert_eq!(claims["name"], "Kashif");
         assert_eq!(claims["email"], "kashif@sharpnr.com");
         assert_eq!(claims["email_verified"], false);
+    }
+
+    #[test]
+    fn email_verified_follows_the_account_and_secondary_email_is_never_a_claim() {
+        let user = User {
+            email_verified: true,
+            secondary_email: Some("private@example.com".into()),
+            secondary_email_verified: true,
+            ..user()
+        };
+        let claims = claims_for(&user, &ScopeSet::parse("openid profile email").unwrap());
+        assert_eq!(claims["email_verified"], true);
+        let all = serde_json::to_string(&claims).unwrap();
+        assert!(!all.contains("private@example.com"), "{all}");
     }
 
     #[test]

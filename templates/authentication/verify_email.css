@@ -1,0 +1,37 @@
+/* The page a verification link opens (verify_email.html), in the centred
+   card of layouts/base.html. */
+
+.verify {
+  text-align: center;
+}
+
+.verify .lead {
+  text-wrap: pretty;
+}
+
+.verify .lead strong {
+  color: var(--text);
+}
+
+/* The envelope on a soft green disc: this page is good news, unlike the
+   red disc of the error page. */
+.verify-mark {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  margin: 0 auto 1.25rem;
+  border-radius: 50%;
+  background: var(--success-bg);
+  color: var(--success);
+  box-shadow: 0 0 0 8px rgb(28 122 69 / 0.06);
+}
+
+.verify-mark .icon {
+  width: 1.9rem;
+  height: 1.9rem;
+}
+
+.verify button {
+  margin-top: 0;
+}

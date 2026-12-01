@@ -1,0 +1,44 @@
+{# The page a verification link opens (`GET /account/verify-email?token=…`).
+
+Shown only to the signed-in owner of the link (controllers/
+email_verification.rs checks that). Opening the link changes nothing, because
+mail scanners and link previews open links too: this button, a POST with the
+token, is what verifies the address. Styled by authentication/verify_email.css. #}
+{% extends "layouts/base.html" %}
+{% block title %}Verify your email{% endblock %}
+{% block styles %}
+  <link
+    rel="stylesheet"
+    href="{{ crate::api::stylesheets::href("verify_email.css") }}"
+  />
+{% endblock %}
+
+{% block content %}
+  <div class="verify">
+    <span class="verify-mark" aria-hidden="true">
+      <svg class="icon" viewBox="0 0 24 24">
+        <path d="M21 12.5V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h8" />
+        <path d="m3.5 7 8.5 6 8.5-6" />
+        <path d="m16 18.5 2 2 4-4" />
+      </svg>
+    </span>
+    <h1>Verify your email</h1>
+    <p class="lead">
+      Confirm that <strong>{{ address }}</strong> is
+      {% if secondary %}
+        the secondary email of
+      {% else %}
+        the email address of
+      {% endif %}
+      your Sharpnr account.
+    </p>
+    <form method="post" action="/account/verify-email">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}" />
+      <input type="hidden" name="token" value="{{ token }}" />
+      <button class="block">Verify email address</button>
+    </form>
+    <p class="card-footer">
+      Not your address? <a href="/account/profile">Go to your profile</a>
+    </p>
+  </div>
+{% endblock %}

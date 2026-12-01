@@ -31,8 +31,8 @@ pub enum SignUpError {
     InvalidEmail,
     #[error("Password must be between {MIN_PASSWORD_CHARS} and {MAX_PASSWORD_BYTES} characters.")]
     InvalidPassword,
-    #[error("Display name must be at most {MAX_DISPLAY_NAME_CHARS} characters.")]
-    InvalidDisplayName,
+    #[error(transparent)]
+    InvalidDisplayName(#[from] DisplayNameTooLong),
     #[error("An account with this email already exists.")]
     EmailTaken,
     #[error(transparent)]
@@ -44,6 +44,12 @@ pub const MIN_PASSWORD_CHARS: usize = 8;
 pub const MAX_PASSWORD_BYTES: usize = 1024;
 pub const MAX_DISPLAY_NAME_CHARS: usize = 100;
 
+/// A display name over [`MAX_DISPLAY_NAME_CHARS`]. The message is safe to
+/// show to the user.
+#[derive(Debug, thiserror::Error)]
+#[error("Display name must be at most {MAX_DISPLAY_NAME_CHARS} characters.")]
+pub struct DisplayNameTooLong;
+
 /// Creates a new account.
 pub async fn sign_up(db: &DatabaseConnection, account: NewAccount) -> Result<User, SignUpError> {
     let email = normalize_email(&account.email).ok_or(SignUpError::InvalidEmail)?;
@@ -54,16 +60,7 @@ pub async fn sign_up(db: &DatabaseConnection, account: NewAccount) -> Result<Use
         return Err(SignUpError::InvalidPassword);
     }
 
-    let display_name = account
-        .display_name
-        .map(|name| name.trim().to_owned())
-        .filter(|name| !name.is_empty());
-    if display_name
-        .as_ref()
-        .is_some_and(|name| name.chars().count() > MAX_DISPLAY_NAME_CHARS)
-    {
-        return Err(SignUpError::InvalidDisplayName);
-    }
+    let display_name = normalize_display_name(account.display_name.as_deref().unwrap_or(""))?;
 
     let password_hash = password::hash_password(account.password)
         .await
@@ -76,6 +73,8 @@ pub async fn sign_up(db: &DatabaseConnection, account: NewAccount) -> Result<Use
         password_hash: SecretHash::from(password_hash),
         display_name,
         email_verified: false,
+        secondary_email: None,
+        secondary_email_verified: false,
         created_at: now,
         updated_at: now,
     };
@@ -127,6 +126,17 @@ pub async fn authenticate(
     }
 }
 
+/// The display name to store: trimmed, and `None` when blank.
+///
+/// Used by sign-up and by the profile page, so both apply the same rule.
+pub fn normalize_display_name(raw: &str) -> Result<Option<String>, DisplayNameTooLong> {
+    let name = raw.trim();
+    if name.chars().count() > MAX_DISPLAY_NAME_CHARS {
+        return Err(DisplayNameTooLong);
+    }
+    Ok((!name.is_empty()).then(|| name.to_owned()))
+}
+
 /// Trims and lower-cases an email, returning `None` if it is clearly invalid.
 ///
 /// This is intentionally a light sanity check, not full RFC 5322 parsing.
@@ -174,6 +184,18 @@ mod tests {
     }
 
     #[test]
+    fn display_name_is_trimmed_blank_means_none_and_length_is_capped() {
+        assert_eq!(
+            normalize_display_name("  Kashif ").unwrap().as_deref(),
+            Some("Kashif")
+        );
+        assert_eq!(normalize_display_name("   ").unwrap(), None);
+        // Counted in characters, not bytes: 100 two-byte letters are fine.
+        assert!(normalize_display_name(&"é".repeat(MAX_DISPLAY_NAME_CHARS)).is_ok());
+        assert!(normalize_display_name(&"a".repeat(MAX_DISPLAY_NAME_CHARS + 1)).is_err());
+    }
+
+    #[test]
     fn debug_output_does_not_contain_password_hash() {
         let user = User {
             id: Uuid::now_v7(),
@@ -181,6 +203,8 @@ mod tests {
             password_hash: "$argon2id$secret".into(),
             display_name: None,
             email_verified: false,
+            secondary_email: None,
+            secondary_email_verified: false,
             created_at: Utc::now(),
             updated_at: Utc::now(),
         };

@@ -48,6 +48,14 @@ const STYLESHEETS: &[(&str, &str)] = &[
         "account.css",
         include_str!("../../templates/authentication/account.css"),
     ),
+    (
+        "profile.css",
+        include_str!("../../templates/authentication/profile.css"),
+    ),
+    (
+        "verify_email.css",
+        include_str!("../../templates/authentication/verify_email.css"),
+    ),
     // oauth
     (
         "consent.css",

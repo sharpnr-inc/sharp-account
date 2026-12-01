@@ -5,7 +5,8 @@
 //! code: each feature's pages sit in `templates/<feature>/`, and the structs
 //! that feed them in that feature's `views.rs`:
 //!
-//! * [`crate::authentication::views`]: sign-up, sign-in, the account dashboard
+//! * [`crate::authentication::views`]: sign-up, sign-in, the account dashboard,
+//!   the profile, the email verification page
 //! * [`crate::oauth::views`]: the consent screen
 //! * [`crate::developer::views`]: the developer portal
 //! * this module: the error page, [`render`], and helpers the layouts call

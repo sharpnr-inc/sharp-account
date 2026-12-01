@@ -12,6 +12,7 @@ make a test pass.
 |------------------|-------------------------|---------------------------------------|
 | Password         | Argon2id PHC string     | `authentication/services/password.rs`                |
 | Session token    | SHA-256                 | `authentication/services/session.rs`                 |
+| Email verification link | SHA-256          | `authentication/services/email_verification.rs::start` |
 | Authorization code | SHA-256               | `oauth/authorization.rs::issue_code`  |
 | Refresh token    | SHA-256                 | `token/refresh.rs::issue`             |
 | Client secret    | SHA-256                 | `oauth/client.rs::register`           |
@@ -165,17 +166,52 @@ same-`kid`-different-key, JWKS has no private fields); integration tests
 | Threat | Defence | Code |
 |---|---|---|
 | Account takeover via email change / reuse | `sub` is the immutable user UUID, never the email | `IdTokenClaims::new`, `claims_for` |
-| Clients trusting unverified email | `email_verified` is reported truthfully (`false` until verification exists) | `authentication/services/user.rs` |
+| Clients trusting unverified email | `email_verified` is `true` only after the user opened a link sent to that exact address (see below) | `email_verification::confirm`, `users::mark_email_verified` |
+| Leaking the secondary email | It is never a claim, whatever the scopes | `userinfo::claims_for` |
 | Over-sharing | Claims filtered by granted scopes | `userinfo::claims_for` |
 | Advertising unimplemented features | Discovery lists only what works; `request_uri_parameter_supported: false` explicitly | `oidc/discovery.rs` |
 
 Tests: `userinfo_returns_claims_for_granted_scopes_only`, `userinfo_requires_openid_scope`,
-`discovery_document_advertises_what_is_implemented`.
+`discovery_document_advertises_what_is_implemented`,
+`email_verified_follows_the_account_and_secondary_email_is_never_a_claim`.
+
+## Email verification and the secondary email
+
+An address is verified by a one-time link: sign-up's welcome email carries
+the first one, and the profile page (`/account/profile`) sends more. The
+link opens `/account/verify-email?token=…`, a page with one button; the
+button's POST verifies. The secondary email is a second address on the
+account, verified the same way, private to the account.
+
+| Threat | Defence | Code |
+|---|---|---|
+| Someone adds *your* address to *their* account and waits for you to click | The link works only for its own account, signed in; anyone else gets "This link is for another account", and the link is not used up | `email_verification::check_link`, `repo::email_verifications::claim_statement` (`user_id = …`) |
+| Mail scanners or link previews verifying by opening the link | Opening it (GET) changes nothing; the button's POST, with a CSRF token, does | `controllers/email_verification.rs` |
+| A link reused, or an old link working forever | One-time (`used_at IS NULL` in the same `UPDATE … RETURNING`), 24-hour expiry; verifying an address uses up its other links | `claim_statement`, `VERIFICATION_TTL`, `use_all_for_address` |
+| A link verifying an address that changed after it was sent | The token stores the address; the verify `UPDATE` matches `email = <that address>` in the same statement | `users::mark_email_verified_statement` |
+| Flooding an inbox with email from our domain | Per address: 1 per minute, 5 per hour (any account); per account: 10 per hour | `email_verification::check_limits` |
+| A stolen session setting its own secondary (recovery) address | Setting it requires the account password | `profile::set_secondary_email` |
+| Learning which addresses have accounts | Secondary addresses are not unique across accounts, so another account's address is accepted | `migrations/0009`, `secondary_email_may_be_another_accounts_address` |
+| Mistyped secondary address leaking the account | Its email names neither the display name nor the primary address | `mailer/emails.rs::verify_email` |
+
+Tests: `welcome_link_verifies_the_primary_email_and_apps_see_it`,
+`link_works_only_for_its_account_signed_in`, `expired_link_does_not_verify`,
+`verification_emails_are_rate_limited`,
+`secondary_email_needs_the_password_and_a_new_address`,
+`secondary_email_can_be_added_verified_changed_and_removed` (in
+`tests/profile.rs`), plus the SQL assertions
+`claim_only_matches_an_unused_unexpired_link_of_this_user` and
+`verifying_matches_the_address_the_link_was_sent_to`.
+
+The rate limits count rows in `email_verification_tokens`, so they hold
+across restarts and server instances. Two requests in the same instant can
+both pass the check; that costs one extra email, not a bypass.
 
 ## Logging
 
 Never logged: passwords, codes, access/refresh/ID tokens, client secrets,
-session tokens, `Authorization` headers, query strings.
+session tokens, email verification tokens, `Authorization` headers, query
+strings.
 
 * Request logs contain the path only (`middlewares/security_headers.rs::log_requests`).
 * Audit events (`target: "audit"`) contain event names and IDs.

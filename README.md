@@ -120,8 +120,9 @@ Environment variables (loaded from `.env` in development):
 | `SIGNING_ACTIVE_KID` | newest file          | Which key signs new tokens (for key rotation)                                                                    |
 | `RUST_LOG`           | `info`               | Log filter, e.g. `debug,sqlx=warn`                                                                               |
 
-Outgoing email (the welcome email sent after sign-up) is optional. With
-`SMTP_HOST` unset the server runs and sends no email; once it is set,
+Outgoing email (the welcome email sent after sign-up, and email
+verification links) is optional. With `SMTP_HOST` unset the server runs and
+sends no email, so nobody can verify an address; once it is set,
 `SMTP_USERNAME` and `SMTP_PASSWORD` are required. The rules match
 sharpnr-engine's mailer, so both services can share the same settings.
 
@@ -141,6 +142,8 @@ sharpnr-engine's mailer, so both services can share the same settings.
 | `GET /health`                                 | Liveness                        |                               |
 | `GET,POST /`, `/signin`, `POST /logout`       | Sign-up (`/`), sign-in, logout  |                               |
 | `GET /account`                                | Account dashboard (signed in)   |                               |
+| `GET,POST /account/profile[/...]`             | Profile: name, secondary email  |                               |
+| `GET,POST /account/verify-email`              | Email verification link         |                               |
 | `GET,POST /oauth/authorize`                   | Start of the flow (browser)     | RFC 6749 §4.1, OIDC Core §3.1 |
 | `POST /oauth/consent`                         | Consent screen submit (browser) |                               |
 | `GET,POST /developer/apps[/...]`              | Developer portal (browser)      |                               |
@@ -185,10 +188,11 @@ cargo test
 | 9     | Developer portal                                       | ✅ create, edit, rotate secret, delete; React test client in `examples/`                                                            |
 | 10    | Hardening                                              | 🟡 partial: CSRF, secure cookies, security headers, audit log lines. Missing: rate limiting, login throttling, `audit_events` table |
 
-Known gaps, deliberately left for later: email verification (so
-`email_verified` is always `false`), account/session management pages,
-consent revocation UI, token introspection, per-API access-token audiences
-(RFC 8707), and a grace period for concurrent refresh requests.
+Known gaps, deliberately left for later: password reset (the verified
+secondary email is where it will send), changing the primary email,
+signing out other sessions, consent revocation UI, token introspection,
+per-API access-token audiences (RFC 8707), and a grace period for
+concurrent refresh requests.
 
 ## Brand
 

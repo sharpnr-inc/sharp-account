@@ -21,7 +21,7 @@
 //! | [`middlewares`]    | Security headers, request logging, CSRF, current session     |
 //! | [`shared`]         | Errors, secrets, database connection, HTML views, responses  |
 //! | [`pkg`]            | Standalone helpers: cookies, JWT signing keys                |
-//! | [`authentication`] | Sharpnr users, passwords, sessions; sign-in/sign-up pages    |
+//! | [`authentication`] | Users, passwords, sessions, profile, email verification; pages |
 //! | [`oauth`]          | OAuth 2.0: clients, scopes, PKCE, authorize, consent, token  |
 //! | [`token`]          | Access tokens (JWT) and refresh tokens                       |
 //! | [`oidc`]           | OpenID Connect: ID tokens, UserInfo, discovery, JWKS         |

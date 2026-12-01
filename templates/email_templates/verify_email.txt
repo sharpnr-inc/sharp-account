@@ -1,0 +1,38 @@
+{#
+  Plain-text part of verify_email.html. Keep the two in step.
+  Askama does not HTML-escape .txt templates.
+-#}
+{% if secondary -%}
+Confirm your secondary email
+
+This address was added as the secondary email of a Sharpnr account.
+Confirm that it is yours.
+{%- else -%}
+Confirm your email address
+
+Confirm that this is your email address, so apps you sign in to with
+"Sign in with Sharpnr" can trust it.
+{%- endif %}
+
+Email address: {{ address }}
+
+Verify email address: {{ link }}
+
+The link works for {{ ttl_hours }} hours, while you are signed in to the
+Sharpnr account that asked for it.
+
+{% if secondary -%}
+Didn't add this address? Someone may have typed it by mistake. Ignore this
+email and the address stays unverified.
+{%- else -%}
+Didn't ask for this? You can ignore this email.
+{%- endif %}
+Sharpnr will never ask for your password by email.
+
+--
+© {{ year }} Sharpnr · All rights reserved
+{% if secondary -%}
+You received this because this address was added to a Sharpnr account.
+{%- else -%}
+You received this because you have a Sharpnr account.
+{%- endif %}

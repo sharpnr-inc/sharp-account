@@ -5,7 +5,8 @@ user's developer apps, the apps they connected with "Sign in with Sharpnr",
 and the browsers they are signed in on. Signed-out visitors are sent to
 /signin first. The data comes from authentication::services::account.
 
-The page is read-only: the one form is sign-out, in the layout. Times are
+The page is read-only: the one form is sign-out, in the layout. The name
+and email addresses are edited on the profile page (profile.html). Times are
 UTC because there is no script to convert them to the viewer's zone.
 Styled by authentication/account.css. #}
 {% extends "layouts/dashboard.html" %}
@@ -74,6 +75,7 @@ Styled by authentication/account.css. #}
     <section class="card" id="profile" aria-labelledby="profile-heading">
       <div class="card-head">
         <h2 id="profile-heading">Profile</h2>
+        <a class="card-link" href="/account/profile">Edit profile</a>
       </div>
       <dl class="details">
         <div>
@@ -99,6 +101,26 @@ Styled by authentication/account.css. #}
               </span>
             {% else %}
               <span class="badge">Not verified</span>
+            {% endif %}
+          </dd>
+        </div>
+        <div>
+          <dt>Secondary email</dt>
+          <dd>
+            {% if let Some(secondary) = user.secondary_email %}
+              {{ secondary }}
+              {% if user.secondary_email_verified %}
+                <span class="badge badge-good">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m5 12.5 4.5 4.5L19 7.5" />
+                  </svg>
+                  Verified
+                </span>
+              {% else %}
+                <span class="badge">Not verified</span>
+              {% endif %}
+            {% else %}
+              <span class="unset">Not set</span>
             {% endif %}
           </dd>
         </div>

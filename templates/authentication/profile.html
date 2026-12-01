@@ -1,0 +1,244 @@
+{# The profile page (`GET /account/profile`), in layouts/dashboard.html.
+
+Three cards: the display name, the primary email, and the secondary email.
+Each form posts to its own route in controllers/profile.rs, which redirects
+back here with a `notice` on success, or renders the page again with the
+error in the card it belongs to (`name_error`, `email_error`,
+`secondary_error`).
+
+"Change address" is a <details> element, so it opens and closes without a
+script. It starts open after an error in its form (`secondary_email_input`
+is set then). The add/change form itself is in secondary_email_form.html.
+Styled by authentication/profile.css. #}
+{% extends "layouts/dashboard.html" %}
+{% block title %}Profile{% endblock %}
+{% block dashboard_styles %}
+  <link
+    rel="stylesheet"
+    href="{{ crate::api::stylesheets::href("profile.css") }}"
+  />
+{% endblock %}
+{% block nav_profile %}aria-current="page"{% endblock %}
+
+{% block content %}
+  <header class="page-head">
+    <h1>Profile</h1>
+    <p class="lead">
+      Your name and the email addresses on your Sharpnr account.
+    </p>
+  </header>
+
+  {% if let Some(message) = notice %}
+    <div class="notice" role="status">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="m5 12.5 4.5 4.5L19 7.5" />
+      </svg>
+      <span>{{ message }}</span>
+    </div>
+  {% endif %}
+
+  <section class="card" id="name" aria-labelledby="name-heading">
+    <div class="card-head">
+      <div>
+        <h2 id="name-heading">Name</h2>
+        <p class="card-desc">
+          Shown on your account, and to apps you allow to see your profile.
+        </p>
+      </div>
+    </div>
+    {% if let Some(message) = name_error %}
+      <div class="alert" role="alert">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 8v4.5M12 16h.01" />
+        </svg>
+        <span>{{ message }}</span>
+      </div>
+    {% endif %}
+    <form method="post" action="/account/profile/name" class="card-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}" />
+      <label for="display_name">
+        Display name <span class="optional">(optional)</span>
+      </label>
+      <input
+        id="display_name"
+        type="text"
+        name="display_name"
+        value="{{ display_name }}"
+        maxlength="{{ crate::authentication::services::user::MAX_DISPLAY_NAME_CHARS }}"
+        autocomplete="name"
+        placeholder="Your name"
+      />
+      <p class="hint">Leave it empty to remove your name.</p>
+      <button>Save name</button>
+    </form>
+  </section>
+
+  <section class="card" id="email" aria-labelledby="email-heading">
+    <div class="card-head">
+      <div>
+        <h2 id="email-heading">Email</h2>
+        <p class="card-desc">
+          You sign in with this address. Apps you allow to see your email
+          receive it, and whether it is verified.
+        </p>
+      </div>
+    </div>
+    <div class="address">
+      <span class="tile tile-icon" aria-hidden="true">
+        <svg class="icon" viewBox="0 0 24 24">
+          <rect x="3" y="5" width="18" height="14" rx="2" />
+          <path d="m3.5 7 8.5 6 8.5-6" />
+        </svg>
+      </span>
+      <span class="address-text">
+        <span class="address-value">{{ user.email }}</span>
+        <span class="address-sub">Primary · used to sign in</span>
+      </span>
+      {% if user.email_verified %}
+        <span class="badge badge-good">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m5 12.5 4.5 4.5L19 7.5" />
+          </svg>
+          Verified
+        </span>
+      {% else %}
+        <span class="badge">Not verified</span>
+      {% endif %}
+    </div>
+    {% if let Some(message) = email_error %}
+      <div class="alert" role="alert">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 8v4.5M12 16h.01" />
+        </svg>
+        <span>{{ message }}</span>
+      </div>
+    {% endif %}
+    {% if !user.email_verified %}
+      <div class="callout">
+        <p>
+          Verify this address so apps can trust it. We will email you a link
+          that works for
+          {{ crate::authentication::services::email_verification::VERIFICATION_TTL.num_hours() }}
+          hours.
+        </p>
+        <form method="post" action="/account/profile/email/send-verification">
+          <input type="hidden" name="csrf_token" value="{{ csrf }}" />
+          <button class="secondary">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 3 10 14" />
+              <path d="M21 3 14.5 21 10 14 3 9.5z" />
+            </svg>
+            Send verification email
+          </button>
+        </form>
+      </div>
+    {% endif %}
+  </section>
+
+  <section
+    class="card"
+    id="secondary-email"
+    aria-labelledby="secondary-heading"
+  >
+    <div class="card-head">
+      <div>
+        <h2 id="secondary-heading">Secondary email</h2>
+        <p class="card-desc">
+          A second address where Sharpnr can reach you. It is never shared with
+          apps, and you cannot sign in with it.
+        </p>
+      </div>
+    </div>
+    {% if let Some(message) = secondary_error %}
+      <div class="alert" role="alert">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 8v4.5M12 16h.01" />
+        </svg>
+        <span>{{ message }}</span>
+      </div>
+    {% endif %}
+
+    {% if let Some(secondary) = user.secondary_email %}
+      <div class="address">
+        <span class="tile tile-icon" aria-hidden="true">
+          <svg class="icon" viewBox="0 0 24 24">
+            <rect x="3" y="5" width="18" height="14" rx="2" />
+            <path d="m3.5 7 8.5 6 8.5-6" />
+          </svg>
+        </span>
+        <span class="address-text">
+          <span class="address-value">{{ secondary }}</span>
+          <span class="address-sub">Secondary · private to your account</span>
+        </span>
+        {% if user.secondary_email_verified %}
+          <span class="badge badge-good">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m5 12.5 4.5 4.5L19 7.5" />
+            </svg>
+            Verified
+          </span>
+        {% else %}
+          <span class="badge">Not verified</span>
+        {% endif %}
+        <form
+          method="post"
+          action="/account/profile/secondary-email/remove"
+          class="address-remove"
+        >
+          <input type="hidden" name="csrf_token" value="{{ csrf }}" />
+          <button class="secondary" aria-label="Remove {{ secondary }}">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+            </svg>
+            Remove
+          </button>
+        </form>
+      </div>
+
+      {% if !user.secondary_email_verified %}
+        <div class="callout">
+          <p>
+            We sent a verification link to this address. Didn't get it? Check
+            your spam folder, or send it again.
+          </p>
+          <form
+            method="post"
+            action="/account/profile/secondary-email/send-verification"
+          >
+            <input type="hidden" name="csrf_token" value="{{ csrf }}" />
+            <button class="secondary">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M21 3 10 14" />
+                <path d="M21 3 14.5 21 10 14 3 9.5z" />
+              </svg>
+              Send it again
+            </button>
+          </form>
+        </div>
+      {% endif %}
+    {% endif %}
+
+    {# The add/change form is the same form, so it lives in
+    secondary_email_form.html. With an address on the account it sits in the
+    "Change address" panel. #}
+    {% if user.secondary_email.is_some() %}
+      <details
+        class="change"
+        {% if secondary_email_input.is_some() %}open{% endif %}
+      >
+        <summary>
+          <svg class="icon chevron" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m9 6 6 6-6 6" />
+          </svg>
+          Change address
+        </summary>
+        {% include "authentication/secondary_email_form.html" %}
+      </details>
+    {% else %}
+      {% include "authentication/secondary_email_form.html" %}
+    {% endif %}
+  </section>
+{% endblock %}

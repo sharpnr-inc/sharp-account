@@ -3,8 +3,10 @@
   email_templates/base_layout.html).
 
   Child templates fill the `content` block, and the `preheader` block: the
-  preview line inboxes show next to the subject. Every email struct needs a
-  `year` field for the footer. {{ ... }} is HTML-escaped automatically.
+  preview line inboxes show next to the subject. They may override `reason`,
+  the footer line that says why this inbox got the email. Every email struct
+  needs a `year` field for the footer. {{ ... }} is HTML-escaped
+  automatically.
 
   Email clients ignore <style> sheets and most modern CSS, so styles are
   inline and the layout is tables, as in the original.
@@ -164,7 +166,7 @@
                         "
                       >
                         © {{ year }} Sharpnr · All rights reserved<br />
-                        You received this because you have a Sharpnr account.
+                        {% block reason %}You received this because you have a Sharpnr account.{% endblock %}
                       </p>
                     </td>
                   </tr>

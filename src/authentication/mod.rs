@@ -7,7 +7,8 @@
 //! * "Which user owns this browser?" → [`services::session::find_active`]
 //!
 //! It also serves the browser pages for Sharpnr accounts: sign-up (the root
-//! page, `/`), sign-in, the account dashboard and logout.
+//! page, `/`), sign-in, the account dashboard, the profile (display name,
+//! secondary email), email verification links and logout.
 //!
 //! The one place it looks at OAuth data is the dashboard: it lists the apps a
 //! user connected and registered ([`services::account`]). Everything else
@@ -16,8 +17,10 @@
 //! * [`routes`]: URL → handler table for this feature
 //! * [`controllers`]: HTTP handlers for the pages
 //! * [`dtos`]: form bodies the pages submit
-//! * [`services`]: users, password hashing, sessions, the dashboard overview
-//! * [`repo`]: queries for `users` and `user_sessions`
+//! * [`services`]: users, password hashing, sessions, the dashboard overview,
+//!   profile changes, email verification
+//! * [`repo`]: queries for `users`, `user_sessions` and
+//!   `email_verification_tokens`
 //! * [`models`]: SeaORM entities for those tables
 //! * [`views`]: the page templates (`templates/authentication/`)
 

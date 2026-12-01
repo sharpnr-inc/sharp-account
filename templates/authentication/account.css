@@ -1,28 +1,6 @@
-/* Account dashboard (account.html). The sidebar and content column are in
-   layouts/dashboard.css; tokens, buttons and the avatar are in
-   layouts/base.css. */
-
-.workspace > main {
-  display: grid;
-  align-content: start;
-  gap: 16px;
-}
-
-h2 {
-  margin: 0;
-  font-family: var(--heading);
-  font-weight: 750;
-  font-size: 1.05rem;
-  letter-spacing: -0.015em;
-}
-
-code {
-  font-family:
-    ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
-  font-size: 0.8rem;
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
+/* Account dashboard (account.html). The sidebar, content column, cards,
+   badges and tiles are in layouts/dashboard.css; tokens, buttons and the
+   avatar are in layouts/base.css. */
 
 /* ---------- Greeting ---------- */
 
@@ -40,11 +18,6 @@ code {
 
 .greeting .lead {
   margin: 0;
-}
-
-.lead strong {
-  color: var(--text);
-  font-weight: 600;
 }
 
 /* The page sits on --bg, not on a card, so the gap ring uses --bg. */
@@ -80,16 +53,12 @@ code {
   gap: 16px;
 }
 
-.stat,
-.card {
+.stat {
+  position: relative;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 14px;
   box-shadow: 0 1px 2px rgb(32 30 29 / 0.04);
-}
-
-.stat {
-  position: relative;
   display: grid;
   gap: 2px;
   padding: 18px 20px;
@@ -187,31 +156,6 @@ code {
   }
 }
 
-.card {
-  padding: 20px 22px;
-  /* Room above a section the sidebar links to. */
-  scroll-margin-top: 24px;
-}
-
-.card-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 12px;
-}
-
-.card-desc {
-  margin: 0.2rem 0 0;
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-
-.card-link {
-  font-size: 0.875rem;
-  white-space: nowrap;
-}
-
 .card-more {
   margin: 0.6rem 0 0;
   font-size: 0.875rem;
@@ -260,37 +204,6 @@ code {
 .details .unset {
   color: var(--muted);
   font-weight: 400;
-}
-
-/* A neutral pill; `.badge-good` is the green "Verified" / "Current" state,
-   which always carries its word, never colour alone. */
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  margin-left: 0.35rem;
-  padding: 0.1rem 0.5rem;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--subtle);
-  color: var(--muted);
-  font-size: 0.72rem;
-  font-weight: 600;
-  white-space: nowrap;
-  vertical-align: 0.1em;
-}
-
-.badge-good {
-  padding-left: 0.4rem;
-  border-color: transparent;
-  background: var(--success-bg);
-  color: var(--success);
-}
-
-.badge .icon {
-  width: 0.8rem;
-  height: 0.8rem;
-  stroke-width: 3;
 }
 
 .row-title .badge {
@@ -349,28 +262,6 @@ code {
 
 .row-link:hover {
   background: var(--subtle);
-}
-
-.tile {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #3a3634, var(--ink));
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
-  color: #ffffff;
-  font-family: var(--heading);
-  font-weight: 800;
-  line-height: 1;
-}
-
-.tile-icon {
-  border: 1px solid var(--line);
-  background: var(--subtle);
-  box-shadow: none;
-  color: var(--muted);
 }
 
 .row-text {

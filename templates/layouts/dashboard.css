@@ -1,8 +1,9 @@
 /*
   Dashboard frame (layouts/dashboard.html, body class `.dash`): a sidebar and
-  a wide content column for signed-in pages. Tokens, buttons and the avatar
-  come from base.css; the page's own pieces (cards, stat tiles) are in its
-  page stylesheet.
+  a wide content column for signed-in pages, and the pieces every dashboard
+  page uses: cards, badges, icon tiles and notices. Tokens, buttons, form
+  fields and the avatar come from base.css; a page's own pieces (stat tiles,
+  forms) are in its page stylesheet.
 
   Below 900px the sidebar becomes a top bar: the mark and the sign-out
   button on one row, the navigation as a scrolling row of tabs under it.
@@ -282,4 +283,139 @@
   .workspace {
     padding: 48px 56px 32px;
   }
+}
+
+/* Pages are a column of cards. */
+.workspace > main {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+}
+
+/* ---------- Shared by the dashboard pages ---------- */
+
+h2 {
+  margin: 0;
+  font-family: var(--heading);
+  font-weight: 750;
+  font-size: 1.05rem;
+  letter-spacing: -0.015em;
+}
+
+code {
+  font-family:
+    ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.lead strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.card {
+  padding: 20px 22px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgb(32 30 29 / 0.04);
+  /* Room above a section the sidebar links to. */
+  scroll-margin-top: 24px;
+}
+
+.card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 12px;
+}
+
+.card-desc {
+  margin: 0.2rem 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.card-link {
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+/* A neutral pill; `.badge-good` is the green "Verified" / "Current" state,
+   which always carries its word, never colour alone. */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: 0.35rem;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--subtle);
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+  vertical-align: 0.1em;
+}
+
+.badge-good {
+  padding-left: 0.4rem;
+  border-color: transparent;
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.badge .icon {
+  width: 0.8rem;
+  height: 0.8rem;
+  stroke-width: 3;
+}
+
+/* A square tile: an app's initial on ink, or (`.tile-icon`) a muted icon. */
+.tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #3a3634, var(--ink));
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  color: #ffffff;
+  font-family: var(--heading);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.tile-icon {
+  border: 1px solid var(--line);
+  background: var(--subtle);
+  box-shadow: none;
+  color: var(--muted);
+}
+
+/* "Saved" after a form redirects back. The green alone does not carry the
+   meaning: the text says what happened. */
+.notice {
+  display: flex;
+  gap: 0.65rem;
+  align-items: flex-start;
+  padding: 0.8rem 0.95rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: var(--success-bg);
+  color: var(--success);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.notice .icon {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-top: 0.1rem;
+  stroke-width: 2.5;
 }

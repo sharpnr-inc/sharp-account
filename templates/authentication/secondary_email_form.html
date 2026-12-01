@@ -1,0 +1,45 @@
+{# The add/change secondary email form, included twice by profile.html: on
+its own when the account has no secondary email, and inside the "Change
+address" panel when it has one. Uses the page's fields (csrf, user,
+secondary_email_input). #}
+<form method="post" action="/account/profile/secondary-email" class="card-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf }}" />
+  <label for="secondary_email">
+    {% if user.secondary_email.is_some() %}
+      New secondary email
+    {% else %}
+      Email address
+    {% endif %}
+  </label>
+  <input
+    id="secondary_email"
+    type="email"
+    name="email"
+    value="{% if let Some(value) = secondary_email_input %}{{ value }}{% endif %}"
+    placeholder="you@example.com"
+    maxlength="254"
+    autocomplete="off"
+    autocapitalize="none"
+    spellcheck="false"
+    required
+  />
+  <label for="secondary_password">Your password</label>
+  <input
+    id="secondary_password"
+    type="password"
+    name="password"
+    autocomplete="current-password"
+    required
+  />
+  <p class="hint">
+    To keep your account safe, confirm it's you. We will email the new address a
+    link to verify it.
+  </p>
+  <button>
+    {% if user.secondary_email.is_some() %}
+      Save new address
+    {% else %}
+      Add secondary email
+    {% endif %}
+  </button>
+</form>

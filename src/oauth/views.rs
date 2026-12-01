@@ -58,6 +58,8 @@ mod tests {
             password_hash: "$argon2id$secret".into(),
             display_name: None,
             email_verified: false,
+            secondary_email: None,
+            secondary_email_verified: false,
             created_at: Utc::now(),
             updated_at: Utc::now(),
         }
